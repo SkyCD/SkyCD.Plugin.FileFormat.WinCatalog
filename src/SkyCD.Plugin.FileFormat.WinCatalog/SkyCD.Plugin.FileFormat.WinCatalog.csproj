@@ -15,16 +15,16 @@
         <AssemblyTitle>WinCatalog</AssemblyTitle>
     </PropertyGroup>
     <PropertyGroup>
-        <Version>0.1.1</Version>
+        <Version>0.1.2</Version>
         <PackageId>SkyCD.Plugin.FileFormat.WinCatalog</PackageId>
         <Description>Import native WinCatalog databases and CSV or XML reports.</Description>
         <PackageReadmeFile>README.md</PackageReadmeFile>
-        <PackageLicenseFile>LICENSE</PackageLicenseFile>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageProjectUrl>https://github.com/SkyCD/SkyCD.Plugin.FileFormat.WinCatalog</PackageProjectUrl>
         <RepositoryUrl>https://github.com/SkyCD/SkyCD.Plugin.FileFormat.WinCatalog</RepositoryUrl>
     </PropertyGroup>
     <ItemGroup>
-        <None Include="../../README.md;../../LICENSE" Pack="true" PackagePath="/" />
+        <None Include="../../README.md;../../LICENSE;../../NOTICE-SkyCD-BSD-2-Clause.txt" Pack="true" PackagePath="/" />
     </ItemGroup>
     <ItemGroup>
         <InternalsVisibleTo Include="SkyCD.Plugin.FileFormat.WinCatalog.Tests" />
