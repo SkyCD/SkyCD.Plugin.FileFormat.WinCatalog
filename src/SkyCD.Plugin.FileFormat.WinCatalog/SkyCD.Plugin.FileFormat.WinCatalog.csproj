@@ -15,9 +15,9 @@
         <AssemblyTitle>WinCatalog</AssemblyTitle>
     </PropertyGroup>
     <PropertyGroup>
-        <Version>0.1.0</Version>
+        <Version>0.1.1</Version>
         <PackageId>SkyCD.Plugin.FileFormat.WinCatalog</PackageId>
-        <Description>Import native WinCatalog databases and CSV or XML reports. Original application https://www.wincatalog.com/</Description>
+        <Description>Import native WinCatalog databases and CSV or XML reports.</Description>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageLicenseFile>LICENSE</PackageLicenseFile>
         <PackageProjectUrl>https://github.com/SkyCD/SkyCD.Plugin.FileFormat.WinCatalog</PackageProjectUrl>
