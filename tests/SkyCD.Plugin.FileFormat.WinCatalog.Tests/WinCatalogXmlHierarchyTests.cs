@@ -156,6 +156,72 @@ public sealed class WinCatalogXmlHierarchyTests
     }
 
     [Fact]
+    public async Task ReadAsync_Grouped2026Report_ReconstructsFolderAndFileAncestry()
+    {
+        var document = await ReadDocumentAsync("wincatalog-2026-grouped-custom.xml");
+        var rows = document.Rows;
+        var media = Assert.Single(rows, row => Equals(row["kind"], "media"));
+        var collection = Assert.Single(rows, row => Equals(row["name"], "New Folder"));
+        var videos = Assert.Single(rows, row => Equals(row["name"], "Videos"));
+        var captures = Assert.Single(rows, row => Equals(row["name"], "Captures"));
+        var video = Assert.Single(rows, row => Equals(row["name"], "20260914_172056.mp4"));
+
+        Assert.Equal("folder", collection["kind"]);
+        Assert.Equal("folder", videos["kind"]);
+        Assert.Equal("folder", captures["kind"]);
+        Assert.Equal("file", video["kind"]);
+        Assert.Equal(media["nodeId"], collection["parentId"]);
+        Assert.Equal(collection["nodeId"], videos["parentId"]);
+        Assert.Equal(videos["nodeId"], captures["parentId"]);
+        Assert.Equal(videos["nodeId"], video["parentId"]);
+        AssertNoFilesParentEntries(rows);
+    }
+
+    [Fact]
+    public async Task ReadAsync_GroupedUtf16Report_KeepsVirtualFolderAndPhysicalFileSize()
+    {
+        const string xml = """
+            <?xml version="1.0" encoding="UTF-16" standalone="yes"?>
+            <Document><Entries>
+              <Group Name="Catalog"><Item><Name>Collection</Name><Type>Virtual folder</Type><Size>42 Bytes</Size><File_path /></Item></Group>
+              <Group Name="Collection"><Item><Name>Videos</Name><Type>File folder</Type><Size>42 Bytes</Size><File_path>C:\Videos\</File_path></Item></Group>
+              <Group Name="Videos"><Item><Name>hello.txt</Name><Type>Text Document</Type><Size>42 Bytes</Size><File_path>C:\Videos\hello.txt</File_path></Item></Group>
+            </Entries></Document>
+            """;
+        using var stream = new MemoryStream(Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(xml)).ToArray());
+        var result = await plugin.ReadAsync(new FileFormatReadRequest
+        {
+            Source = stream,
+            FormatId = "wincatalog-xml",
+            FileName = "grouped.xml"
+        });
+
+        Assert.True(result.Success, result.Error);
+        var document = Assert.IsType<WinCatalogXmlReportDocument>(result.Payload);
+        var rows = document.Rows;
+        Assert.Equal(4, rows.Count);
+        var media = Assert.Single(rows, row => Equals(row["kind"], "media"));
+        var collection = Assert.Single(rows, row => Equals(row["name"], "Collection"));
+        var videos = Assert.Single(rows, row => Equals(row["name"], "Videos"));
+        var file = Assert.Single(rows, row => Equals(row["name"], "hello.txt"));
+
+        Assert.Equal("folder", collection["kind"]);
+        Assert.Equal("folder", videos["kind"]);
+        Assert.Equal("file", file["kind"]);
+        Assert.Equal(media["nodeId"], collection["parentId"]);
+        Assert.Equal(collection["nodeId"], videos["parentId"]);
+        Assert.Equal(videos["nodeId"], file["parentId"]);
+        Assert.Equal("42", file["sizeBytes"]);
+        AssertNoFilesParentEntries(rows);
+    }
+
+    private static void AssertNoFilesParentEntries(IEnumerable<Dictionary<string, object?>> rows)
+    {
+        var fileIds = rows.Where(row => Equals(row["kind"], "file")).Select(row => row["nodeId"]).ToHashSet();
+        Assert.DoesNotContain(rows, row => fileIds.Contains(row["parentId"]));
+    }
+
+    [Fact]
     public async Task ReadAsync_MalformedXml_ReturnsFailureWithDiagnostic()
     {
         var result = await ReadFixtureAsync("wincatalog-malformed.xml");
