@@ -194,7 +194,9 @@ public static class WinCatalogXmlParser
             reader.MoveToElement();
         }
 
-        var kind = WinCatalogXmlVocabulary.ClassifyElement(localName, fields);
+        var kind = isRootElement && localName.Equals("Document", StringComparison.OrdinalIgnoreCase)
+            ? WinCatalogXmlElementKind.Transparent
+            : WinCatalogXmlVocabulary.ClassifyElement(localName, fields);
         var parentItemFrame = FindParentItemFrame(frames);
 
         if (kind == WinCatalogXmlElementKind.Transparent)
@@ -205,7 +207,10 @@ public static class WinCatalogXmlParser
                 if (column != WinCatalogColumn.Unknown)
                 {
                     // Field leaf inside an entry element (e.g. <Comments>text</Comments>).
-                    frames.Push(new ElementFrame(localName, column, parentItemFrame));
+                    if (!reader.IsEmptyElement)
+                    {
+                        frames.Push(new ElementFrame(localName, column, parentItemFrame));
+                    }
                     return;
                 }
 
@@ -213,10 +218,15 @@ public static class WinCatalogXmlParser
             }
 
             // Wrapper element (e.g. <Disks>, <Results>, <Group Name="...">) or unmapped complex element.
-            var groupName = fields.TryGetValue(WinCatalogColumn.Name, out var nameVal) && !string.IsNullOrWhiteSpace(nameVal)
+            var groupName = localName.Equals("Group", StringComparison.OrdinalIgnoreCase) &&
+                            fields.TryGetValue(WinCatalogColumn.Name, out var nameVal) && !string.IsNullOrWhiteSpace(nameVal)
                 ? nameVal
                 : null;
-            frames.Push(new ElementFrame(localName, groupName));
+            // Empty elements have no matching end event and must not leave a frame on the stack.
+            if (!reader.IsEmptyElement)
+            {
+                frames.Push(new ElementFrame(localName, groupName));
+            }
             return;
         }
 

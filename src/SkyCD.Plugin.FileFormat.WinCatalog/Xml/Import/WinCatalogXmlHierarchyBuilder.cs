@@ -458,8 +458,16 @@ public static class WinCatalogXmlHierarchyBuilder
                 }
 
                 string? value = null;
-                if (column == WinCatalogColumn.CatalogPath &&
-                    !item.Fields.TryGetValue(WinCatalogColumn.CatalogPath, out value) &&
+                if (column == WinCatalogColumn.Disk &&
+                    !string.IsNullOrWhiteSpace(item.GroupName) &&
+                    string.IsNullOrWhiteSpace(item.Fields.GetValueOrDefault(WinCatalogColumn.CatalogPath)) &&
+                    string.IsNullOrWhiteSpace(item.Fields.GetValueOrDefault(WinCatalogColumn.Disk)))
+                {
+                    // A group path starts with a catalog wrapper or folder; neither is a disk name.
+                    value = SynthesizedMediaName;
+                }
+                else if (column == WinCatalogColumn.CatalogPath &&
+                    string.IsNullOrWhiteSpace(item.Fields.GetValueOrDefault(WinCatalogColumn.CatalogPath)) &&
                     !string.IsNullOrWhiteSpace(item.GroupName))
                 {
                     var parentPath = groupPathByName.TryGetValue(item.GroupName, out var p) ? p : item.GroupName;
@@ -468,6 +476,10 @@ public static class WinCatalogXmlHierarchyBuilder
                     {
                         value = string.IsNullOrEmpty(parentPath) ? itemName : $"{parentPath}\\{itemName}";
                     }
+                }
+                else if (column == WinCatalogColumn.Type && item.Kind == WinCatalogXmlElementKind.Folder)
+                {
+                    value = "Folder";
                 }
                 else if (column == WinCatalogColumn.Type &&
                     !item.Fields.TryGetValue(WinCatalogColumn.Type, out value))
