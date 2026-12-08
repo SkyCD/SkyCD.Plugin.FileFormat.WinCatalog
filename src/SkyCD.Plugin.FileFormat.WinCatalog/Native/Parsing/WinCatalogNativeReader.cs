@@ -7,7 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
 using SkyCD.Plugin.FileFormat.WinCatalog.Native.Exceptions;
-using SkyCD.Plugin.Storage;
+using SkyCD.SDK.Services;
 
 namespace SkyCD.Plugin.FileFormat.WinCatalog.Native.Parsing;
 
@@ -46,13 +46,18 @@ public static class WinCatalogNativeReader
 
     public static async Task<Snapshot> ReadAsync(
         Stream source,
-        string? sourcePath,
+        IPluginTemporaryFileService temporaryFiles,
         IProgress<int>? progress = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(source);
 
-        using var snapshot = TemporaryDatabase.CopyFrom(source, ".db", cancellationToken: cancellationToken);
+        using var snapshot = temporaryFiles.Create("catalog.db");
+        await using (var target = new FileStream(snapshot.Path, FileMode.CreateNew, FileAccess.Write,
+                         FileShare.None, bufferSize: 81920, FileOptions.Asynchronous | FileOptions.SequentialScan))
+        {
+            await source.CopyToAsync(target, cancellationToken);
+        }
         progress?.Report(25);
         return await ReadSnapshotAsync(snapshot.Path, progress, cancellationToken);
     }
