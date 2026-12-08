@@ -52,12 +52,7 @@ public static class WinCatalogNativeReader
     {
         ArgumentNullException.ThrowIfNull(source);
 
-        using var snapshot = temporaryFiles.Create("catalog.db");
-        await using (var target = new FileStream(snapshot.Path, FileMode.CreateNew, FileAccess.Write,
-                         FileShare.None, bufferSize: 81920, FileOptions.Asynchronous | FileOptions.SequentialScan))
-        {
-            await source.CopyToAsync(target, cancellationToken);
-        }
+        using var snapshot = await temporaryFiles.CopyFromAsync(source, "catalog.db", cancellationToken);
         progress?.Report(25);
         return await ReadSnapshotAsync(snapshot.Path, progress, cancellationToken);
     }
