@@ -5,7 +5,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.FileFormats;
-using SkyCD.Plugin.EncodingProfiles;
+using SkyCD.Text.Encodings;
 using SkyCD.Plugin.FileFormat.WinCatalog.Csv.Exceptions;
 using SkyCD.Plugin.FileFormat.Csv.Parsing;
 using SkyCD.Plugin.FileFormat.WinCatalog.Csv.Import;
