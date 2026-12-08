@@ -7,14 +7,14 @@ internal sealed class TestTemporaryFileService : IPluginTemporaryFileService
 {
     public string? LastDirectory { get; private set; }
 
-    public IPluginTemporaryFile Create(string fileName)
+    public IPluginTemporaryFileLease Create(string fileName)
     {
         var directory = Directory.CreateTempSubdirectory();
         LastDirectory = directory.FullName;
         return new TemporaryFile(directory, fileName);
     }
 
-    private sealed class TemporaryFile(DirectoryInfo directory, string fileName) : IPluginTemporaryFile
+    private sealed class TemporaryFile(DirectoryInfo directory, string fileName) : IPluginTemporaryFileLease
     {
         public string Path => System.IO.Path.Combine(directory.FullName, fileName);
 
