@@ -1,11 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Threading.Tasks;
-using SkyCD.Plugin.FileFormat.Csv;
 using SkyCD.Plugin.FileFormat.WinCatalog.Csv;
 using Xunit;
-using SkyCD.Plugin.FileFormat.Csv.Parsing;
+using SkyCD.SDK.Capabilities.FileFormats;
 using SkyCD.Plugin.FileFormat.WinCatalog.Csv.Import;
 using SkyCD.Plugin.FileFormat.WinCatalog.Csv.Models;
 using SkyCD.Plugin.FileFormat.WinCatalog.Models;
@@ -14,31 +14,31 @@ namespace SkyCD.Plugin.FileFormat.WinCatalog.Tests;
 
 public sealed class WinCatalogCsvParserTests
 {
-    [Fact]
-    public async Task ParseCsv_HandlesQuotedDelimitersAndMultilineComments()
+    [Theory]
+    [InlineData(',')]
+    [InlineData('|')]
+    public async Task ReadAsync_HandlesQuotedDelimitersAndMultilineComments(char separator)
     {
-        var csv = "\"Col1\",\"Col2\",\"Comments\"\r\n\"Val1, with comma\",\"Val2; with semi\",\"Line 1\r\nLine 2\r\nLine 3\"\r\n";
-        using var reader = new StringReader(csv);
+        var csv = $" \r\nCatalog Path{separator}Name{separator}Size{separator}Comments\r\n"
+            + $"Disk{separator}\"file,{separator}name.txt\"{separator}1024{separator}\"Author said \"\"Hello\"\"\r\nSecond line\"\r\n";
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(csv));
+        var plugin = new WinCatalogCsvPlugin();
 
-        var parseResult = await CsvParser.ReadCsvAsync(reader, ',');
-        Assert.Equal(',', parseResult.Delimiter);
-        Assert.Equal(2, parseResult.Rows.Count);
+        Assert.True(plugin.CanHandleContent(stream));
+        var result = await plugin.ReadAsync(new FileFormatReadRequest
+        {
+            FormatId = "wincatalog-csv",
+            Source = stream,
+            FileName = "report.csv"
+        });
 
-        var dataRow = parseResult.Rows[1];
-        Assert.Equal("Val1, with comma", dataRow[0]);
-        Assert.Equal("Val2; with semi", dataRow[1]);
-        Assert.Contains("Line 1\nLine 2\nLine 3", dataRow[2]);
-    }
-
-    [Fact]
-    public async Task ParseCsv_HandlesEscapedQuotes()
-    {
-        var csv = "Name,Comments\r\n\"file.txt\",\"Author said \"\"Hello World\"\"\"\r\n";
-        using var reader = new StringReader(csv);
-
-        var parseResult = await CsvParser.ReadCsvAsync(reader);
-        Assert.Equal(2, parseResult.Rows.Count);
-        Assert.Equal("Author said \"Hello World\"", parseResult.Rows[1][1]);
+        Assert.True(result.Success, result.Error);
+        var document = Assert.IsType<WinCatalogCsvReportDocument>(result.Payload);
+        Assert.Equal(separator, document.Summary.DetectedDelimiter);
+        Assert.Equal(1, document.Summary.ImportedRecordsCount);
+        var row = Assert.Single(document.Rows, entry => Equals(entry["name"], $"file,{separator}name.txt"));
+        var properties = Assert.IsType<Dictionary<string, object?>>(row["properties"]);
+        Assert.Equal("Author said \"Hello\"\nSecond line", properties["Comments"]);
     }
 
     [Fact]
