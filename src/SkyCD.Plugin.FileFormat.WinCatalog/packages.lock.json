@@ -21,9 +21,9 @@
       },
       "SkyCD.SDK": {
         "type": "Direct",
-        "requested": "[3.0.0-alpha.2, 3.0.0-alpha.2]",
-        "resolved": "3.0.0-alpha.2",
-        "contentHash": "fxJSzGteGzMd6jW76KOriqaofaYPJWy8DXYvYyxfTkAnhNl7Jd9QYtjOX97Ewe2/mcbX094dQbfdp4G4c/2Ylg=="
+        "requested": "[3.0.0-alpha.36, 3.0.0-alpha.36]",
+        "resolved": "3.0.0-alpha.36",
+        "contentHash": "eM3j0X92lqPoB8WXZi8QtnJ75vSRPwb8qXxfuI2DM2YQ2lGuTUAglGCT4mmBKY/sTb78v+hL+w1XqSE6VkXHOw=="
       },
       "SQLitePCLRaw.lib.e_sqlite3": {
         "type": "Direct",
