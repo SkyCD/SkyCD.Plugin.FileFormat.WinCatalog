@@ -3,6 +3,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.FileFormats;
+using SkyCD.SDK.Services;
 using SkyCD.Plugin.FileFormat.WinCatalog.Native.Exceptions;
 using SkyCD.Plugin.FileFormat.WinCatalog.Native.Import;
 using SkyCD.Plugin.FileFormat.WinCatalog.Native.Parsing;
@@ -15,7 +16,7 @@ namespace SkyCD.Plugin.FileFormat.WinCatalog.Native;
 /// <c>.wcl</c>) are recognized by extension only to produce an actionable
 /// diagnostic; they are never parsed as <c>.w3cat</c>.
 /// </summary>
-public sealed class WinCatalogNativePlugin : IFileFormatPluginCapability, IContentAwareFileFormatCapability
+public sealed class WinCatalogNativePlugin(IPluginTemporaryFileService temporaryFiles) : IFileFormatPluginCapability, IContentAwareFileFormatCapability
 {
     public FileFormatDescriptor SupportedFormat =>
         new(
@@ -79,7 +80,7 @@ public sealed class WinCatalogNativePlugin : IFileFormatPluginCapability, IConte
 
             request.Progress?.Report(10);
             var snapshot = await WinCatalogNativeReader.ReadAsync(
-                request.Source, request.SourcePath, request.Progress, cancellationToken);
+                request.Source, temporaryFiles, request.Progress, cancellationToken);
             request.Progress?.Report(90);
 
             var fileStem = Path.GetFileNameWithoutExtension(

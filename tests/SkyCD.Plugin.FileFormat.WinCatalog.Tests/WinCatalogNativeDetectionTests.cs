@@ -7,7 +7,7 @@ namespace SkyCD.Plugin.FileFormat.WinCatalog.Tests;
 
 public sealed class WinCatalogNativeDetectionTests
 {
-    private readonly WinCatalogNativePlugin plugin = new();
+    private readonly WinCatalogNativePlugin plugin = new(new TestTemporaryFileService());
 
     [Fact]
     public void CanHandleContent_WithWinCatalogSqlite_ReturnsTrue()
