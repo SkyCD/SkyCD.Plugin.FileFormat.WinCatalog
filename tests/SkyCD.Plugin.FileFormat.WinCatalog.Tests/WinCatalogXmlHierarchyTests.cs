@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -257,11 +258,11 @@ public sealed class WinCatalogXmlHierarchyTests
 
         var kept = document.Rows.Single(row => string.Equals(row.Name, "kept.txt", StringComparison.Ordinal));
         var keptProperties = kept.Properties;
-        Assert.Equal("Shelf 2", keptProperties["PhysicalLocation"]);
+        Assert.Equal("Shelf 2", keptProperties.GetItemLocation()?.Name);
 
         var blank = document.Rows.Single(row => string.Equals(row.Name, "blank.txt", StringComparison.Ordinal));
         var blankProperties = blank.Properties;
-        Assert.DoesNotContain("PhysicalLocation", blankProperties.Keys);
+        Assert.DoesNotContain(KnownPropertyKeys.ItemLocation, blankProperties.Keys);
     }
 
     [Fact]
@@ -283,6 +284,6 @@ public sealed class WinCatalogXmlHierarchyTests
 
         var kept = document.Rows.Single(row => string.Equals(row.Name, "kept.txt", StringComparison.Ordinal));
         var keptProperties = kept.Properties;
-        Assert.Equal("Shelf 3", keptProperties["PhysicalLocation"]);
+        Assert.Equal("Shelf 3", keptProperties.GetItemLocation()?.Name);
     }
 }

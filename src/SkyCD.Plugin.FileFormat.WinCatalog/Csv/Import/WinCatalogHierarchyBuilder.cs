@@ -1,3 +1,5 @@
+using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Capabilities.Catalog;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -314,7 +316,7 @@ public static class WinCatalogHierarchyBuilder
         {
             var mediaProps = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
             if (!string.IsNullOrWhiteSpace(volumeLabel)) mediaProps["VolumeLabel"] = volumeLabel;
-            if (!string.IsNullOrWhiteSpace(location)) mediaProps["PhysicalLocation"] = location;
+            if (!string.IsNullOrWhiteSpace(location)) mediaProps[KnownPropertyKeys.ItemLocation] = new ItemLocation { Name = location };
 
             nodesById[mediaId] = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
             {
@@ -418,7 +420,7 @@ public static class WinCatalogHierarchyBuilder
         if (!string.IsNullOrWhiteSpace(sha256)) props["SHA256"] = sha256;
         if (!string.IsNullOrWhiteSpace(blake2)) props["Blake2"] = blake2;
         if (!string.IsNullOrWhiteSpace(crc32)) props["CRC32"] = crc32;
-        if (!string.IsNullOrWhiteSpace(location)) props["PhysicalLocation"] = location;
+        if (!string.IsNullOrWhiteSpace(location)) props[KnownPropertyKeys.ItemLocation] = new ItemLocation { Name = location };
         if (!string.IsNullOrWhiteSpace(volumeLabel)) props["VolumeLabel"] = volumeLabel;
 
         return props;

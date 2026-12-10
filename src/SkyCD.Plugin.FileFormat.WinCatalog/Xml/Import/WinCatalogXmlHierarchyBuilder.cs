@@ -1,3 +1,5 @@
+using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Capabilities.Catalog;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -244,7 +246,7 @@ public static class WinCatalogXmlHierarchyBuilder
 
         if (item.Fields.TryGetValue(WinCatalogColumn.PhysicalLocation, out var location) && !string.IsNullOrWhiteSpace(location))
         {
-            properties["PhysicalLocation"] = location;
+            properties[KnownPropertyKeys.ItemLocation] = new ItemLocation { Name = location };
         }
 
         if (item.Fields.TryGetValue(WinCatalogColumn.Comments, out var comments) && !string.IsNullOrWhiteSpace(comments))
@@ -347,7 +349,7 @@ public static class WinCatalogXmlHierarchyBuilder
 
         if (item.Fields.TryGetValue(WinCatalogColumn.PhysicalLocation, out var location) && !string.IsNullOrWhiteSpace(location))
         {
-            props["PhysicalLocation"] = location;
+            props[KnownPropertyKeys.ItemLocation] = new ItemLocation { Name = location };
         }
 
         if (item.Fields.TryGetValue(WinCatalogColumn.VolumeLabel, out var volumeLabel) && !string.IsNullOrWhiteSpace(volumeLabel))

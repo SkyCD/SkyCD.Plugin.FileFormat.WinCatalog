@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -127,13 +128,13 @@ public sealed class WinCatalogCsvHierarchyTests
 
         var kept = doc.Rows.Single(r => string.Equals(r.Name, "file-a.txt", StringComparison.Ordinal));
         var keptProps = kept.Properties;
-        Assert.Equal("Attic", keptProps["PhysicalLocation"]);
+        Assert.Equal("Attic", keptProps.GetItemLocation()?.Name);
 
         Assert.Contains("Row 3: blank Physical Location value was ignored.", doc.Summary.SkippedReasons);
         Assert.Contains("Row 4: blank Physical Location value was ignored.", doc.Summary.SkippedReasons);
 
         var blankCell = doc.Rows.Single(r => string.Equals(r.Name, "file-b.txt", StringComparison.Ordinal));
         var blankProps = blankCell.Properties;
-        Assert.DoesNotContain("PhysicalLocation", blankProps.Keys);
+        Assert.DoesNotContain(KnownPropertyKeys.ItemLocation, blankProps.Keys);
     }
 }
