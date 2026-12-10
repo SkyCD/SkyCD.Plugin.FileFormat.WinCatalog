@@ -1,12 +1,16 @@
-using System;
-using System.IO;
-using System.Threading;
-using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.FileFormats;
-using SkyCD.SDK.Services;
+using SkyCD.Plugin.FileFormat.WinCatalog.Import;
 using SkyCD.Plugin.FileFormat.WinCatalog.Native.Exceptions;
 using SkyCD.Plugin.FileFormat.WinCatalog.Native.Import;
 using SkyCD.Plugin.FileFormat.WinCatalog.Native.Parsing;
+using SkyCD.SDK.Capabilities.Catalog;
+using SkyCD.SDK.Capabilities.FileFormats;
+using SkyCD.SDK.Services;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Runtime.CompilerServices;
+using System.Threading;
+using System;
 
 namespace SkyCD.Plugin.FileFormat.WinCatalog.Native;
 
@@ -16,7 +20,7 @@ namespace SkyCD.Plugin.FileFormat.WinCatalog.Native;
 /// <c>.wcl</c>) are recognized by extension only to produce an actionable
 /// diagnostic; they are never parsed as <c>.w3cat</c>.
 /// </summary>
-public sealed class WinCatalogNativePlugin(IPluginTemporaryFileService temporaryFiles) : IFileFormatPluginCapability, IContentAwareFileFormatCapability
+public sealed class WinCatalogNativePlugin(IPluginTemporaryFileService temporaryFiles) : IFileReader, IContentAwareFileFormatCapability
 {
     public FileFormatDescriptor SupportedFormat =>
         new(
@@ -52,70 +56,32 @@ public sealed class WinCatalogNativePlugin(IPluginTemporaryFileService temporary
         }
     }
 
-    public async Task<FileFormatReadResult> ReadAsync(
-        FileFormatReadRequest request,
-        CancellationToken cancellationToken = default)
+    public FileReadResult ReadAsync(string sourcePath, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            WinCatalogNativeRecognizer.ThrowIfLegacyProfile(request.FileName ?? request.SourcePath);
-
-            var initialPosition = request.Source.CanSeek ? request.Source.Position : -1;
-            try
-            {
-                if (request.Source.CanSeek &&
-                    !WinCatalogNativeRecognizer.IsWinCatalogNative(request.Source, request.FileName ?? request.SourcePath))
-                {
-                    throw new WinCatalogNativeUnsupportedSchemaException(
-                        "not a WinCatalog native catalog database.");
-                }
-            }
-            finally
-            {
-                if (initialPosition >= 0 && request.Source.CanSeek)
-                {
-                    request.Source.Position = initialPosition;
-                }
-            }
-
-            request.Progress?.Report(10);
-            var snapshot = await WinCatalogNativeReader.ReadAsync(
-                request.Source, temporaryFiles, request.Progress, cancellationToken);
-            request.Progress?.Report(90);
-
-            var fileStem = Path.GetFileNameWithoutExtension(
-                request.FileName ?? request.SourcePath ?? "WinCatalog");
-            var document = WinCatalogNativeHierarchyBuilder.Build(snapshot, fileStem);
-            request.Progress?.Report(100);
-
-            return new FileFormatReadResult
-            {
-                Success = true,
-                Payload = document
-            };
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception exception)
-        {
-            return new FileFormatReadResult
-            {
-                Success = false,
-                Error = exception.Message
-            };
-        }
+        var metadata = new Dictionary<string, object?>(StringComparer.Ordinal);
+        return new FileReadResult(ReadRecordsAsync(sourcePath, metadata, cancellationToken),
+            new ReadOnlyDictionary<string, object?>(metadata));
     }
 
-    public Task<FileFormatWriteResult> WriteAsync(
-        FileFormatWriteRequest request,
-        CancellationToken cancellationToken = default)
+    private async IAsyncEnumerable<CatalogRecord> ReadRecordsAsync(string sourcePath,
+        Dictionary<string, object?> metadata, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        return Task.FromResult(new FileFormatWriteResult
+        cancellationToken.ThrowIfCancellationRequested();
+        WinCatalogNativeRecognizer.ThrowIfLegacyProfile(sourcePath);
+        await using var source = File.OpenRead(sourcePath);
+        if (!CanHandleContent(source, sourcePath))
         {
-            Success = false,
-            Error = "WinCatalog native export is not supported. Format is read-only."
-        });
+            throw new WinCatalogNativeUnsupportedSchemaException("not a WinCatalog native catalog database.");
+        }
+
+        var snapshot = await WinCatalogNativeReader.ReadAsync(source, temporaryFiles, null, cancellationToken);
+
+
+        var document = WinCatalogNativeHierarchyBuilder.Build(snapshot, Path.GetFileNameWithoutExtension(sourcePath));
+        foreach (var item in WinCatalogImportItems.Create(document.Rows, document.Summary, metadata, cancellationToken))
+        {
+            yield return item;
+        }
+
     }
 }

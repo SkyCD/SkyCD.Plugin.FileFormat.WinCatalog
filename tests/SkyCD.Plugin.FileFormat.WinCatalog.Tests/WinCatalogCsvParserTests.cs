@@ -5,6 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 using SkyCD.Plugin.FileFormat.WinCatalog.Csv;
 using Xunit;
+using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Capabilities.FileFormats;
 using SkyCD.Plugin.FileFormat.WinCatalog.Csv.Import;
 using SkyCD.Plugin.FileFormat.WinCatalog.Csv.Models;
@@ -24,9 +25,9 @@ public sealed class WinCatalogCsvParserTests
 
         Assert.Equal(',', document.Summary.DetectedDelimiter);
         Assert.Equal(1, document.Summary.ImportedRecordsCount);
-        var row = Assert.Single(document.Rows, entry => Equals(entry["kind"], "file"));
-        Assert.Equal("Val1, with comma", row["name"]);
-        var properties = Assert.IsType<Dictionary<string, object?>>(row["properties"]);
+        var row = Assert.Single(document.Rows, entry => entry.Kind == CatalogRecordKind.File);
+        Assert.Equal("Val1, with comma", row.Name);
+        var properties = row.Properties;
         Assert.Equal("Val2; with semi", properties["Tags"]);
         Assert.Equal("Line 1\nLine 2\nLine 3", properties["Comments"]);
     }
@@ -40,9 +41,9 @@ public sealed class WinCatalogCsvParserTests
         var document = await ReadReportAsync(csv);
 
         Assert.Equal(1, document.Summary.ImportedRecordsCount);
-        var row = Assert.Single(document.Rows, entry => Equals(entry["kind"], "file"));
-        Assert.Equal("file.txt", row["name"]);
-        var properties = Assert.IsType<Dictionary<string, object?>>(row["properties"]);
+        var row = Assert.Single(document.Rows, entry => entry.Kind == CatalogRecordKind.File);
+        Assert.Equal("file.txt", row.Name);
+        var properties = row.Properties;
         Assert.Equal("Author said \"Hello World\"", properties["Comments"]);
     }
 
@@ -56,9 +57,9 @@ public sealed class WinCatalogCsvParserTests
 
         Assert.Equal('|', document.Summary.DetectedDelimiter);
         Assert.Equal(1, document.Summary.ImportedRecordsCount);
-        var row = Assert.Single(document.Rows, entry => Equals(entry["kind"], "file"));
-        Assert.Equal("file,|name.txt", row["name"]);
-        var properties = Assert.IsType<Dictionary<string, object?>>(row["properties"]);
+        var row = Assert.Single(document.Rows, entry => entry.Kind == CatalogRecordKind.File);
+        Assert.Equal("file,|name.txt", row.Name);
+        var properties = row.Properties;
         Assert.Equal("First line\nSecond line", properties["Comments"]);
     }
 
@@ -132,35 +133,19 @@ public sealed class WinCatalogCsvParserTests
         await using var stream = File.OpenRead(fixturePath);
 
         var plugin = new WinCatalogCsvPlugin();
-        var result = await plugin.ReadAsync(new SkyCD.SDK.Capabilities.FileFormats.FileFormatReadRequest
-        {
-            FormatId = "wincatalog-csv",
-            Source = stream,
-            FileName = "wincatalog-utf8-bom.csv"
-        });
-
-        Assert.True(result.Success, result.Error);
-        var doc = Assert.IsType<WinCatalogCsvReportDocument>(result.Payload);
+        var doc = await WinCatalogReaderFixture.ReadAsync(plugin, stream, "wincatalog-utf8-bom.csv");
         Assert.Equal(3, doc.Summary.ImportedRecordsCount);
-        Assert.Contains(doc.Rows, row => string.Equals(row["name"]?.ToString(), "Внешний диск", StringComparison.Ordinal));
-        Assert.Contains(doc.Rows, row => string.Equals(row["name"]?.ToString(), "договор.pdf", StringComparison.Ordinal));
-        Assert.Contains(doc.Rows, row => string.Equals(row["name"]?.ToString(), "лето.jpg", StringComparison.Ordinal));
+        Assert.Contains(doc.Rows, row => string.Equals(row.Name, "Внешний диск", StringComparison.Ordinal));
+        Assert.Contains(doc.Rows, row => string.Equals(row.Name, "договор.pdf", StringComparison.Ordinal));
+        Assert.Contains(doc.Rows, row => string.Equals(row.Name, "лето.jpg", StringComparison.Ordinal));
     }
 
-    private static async Task<WinCatalogCsvReportDocument> ReadReportAsync(string csv)
+    private static async Task<WinCatalogReadReport<WinCatalogCsvImportSummary>> ReadReportAsync(string csv)
     {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(csv));
         var plugin = new WinCatalogCsvPlugin();
 
         Assert.True(plugin.CanHandleContent(stream));
-        var result = await plugin.ReadAsync(new FileFormatReadRequest
-        {
-            FormatId = "wincatalog-csv",
-            Source = stream,
-            FileName = "report.csv"
-        });
-
-        Assert.True(result.Success, result.Error);
-        return Assert.IsType<WinCatalogCsvReportDocument>(result.Payload);
+        return await WinCatalogReaderFixture.ReadAsync(plugin, stream, "report.csv");
     }
 }

@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -5,6 +6,7 @@ using System.Threading.Tasks;
 using SkyCD.Plugin.FileFormat.WinCatalog.Native;
 using SkyCD.Plugin.FileFormat.WinCatalog.Native.Models;
 using Xunit;
+using SkyCD.SDK.Capabilities.Catalog;
 
 namespace SkyCD.Plugin.FileFormat.WinCatalog.Tests;
 
@@ -19,9 +21,7 @@ public sealed class WinCatalogNativeReaderTests
         var nativePlugin = new WinCatalogNativePlugin(temporaryFiles);
         using var stream = WinCatalogNativeFixture.CreateCatalog();
 
-        var result = await nativePlugin.ReadAsync(WinCatalogNativeFixture.ReadRequest(stream));
-
-        Assert.True(result.Success);
+        await WinCatalogReaderFixture.ReadAsync(nativePlugin, stream);
         Assert.NotNull(temporaryFiles.LastDirectory);
         Assert.False(Directory.Exists(temporaryFiles.LastDirectory));
     }
@@ -30,15 +30,13 @@ public sealed class WinCatalogNativeReaderTests
     public async Task ReadAsync_WithStandardCatalog_BuildsHierarchy()
     {
         using var stream = WinCatalogNativeFixture.CreateCatalog();
-        var result = await plugin.ReadAsync(WinCatalogNativeFixture.ReadRequest(stream));
-        Assert.True(result.Success);
-        var document = Assert.IsType<WinCatalogNativeReportDocument>(result.Payload);
-        Assert.True(document.Count >= 5);
+        var document = await WinCatalogReaderFixture.ReadAsync(plugin, stream);
+        Assert.True(document.Rows.Count >= 5);
 
         var rows = document.Rows.ToList();
-        Assert.Contains(rows, r => r["kind"]?.ToString() == "media");
-        Assert.Contains(rows, r => r["name"]?.ToString() == "readme.txt");
-        Assert.Contains(rows, r => r["name"]?.ToString() == "crème brûlée.txt");
+        Assert.Contains(rows, r => r.Kind == CatalogRecordKind.Media);
+        Assert.Contains(rows, r => r.Name == "readme.txt");
+        Assert.Contains(rows, r => r.Name == "crème brûlée.txt");
         Assert.Equal(4, document.Summary.ImportedRecordsCount);
         Assert.Contains("catalog_disks", document.Summary.DetectedTables);
         Assert.Contains("catalog_entries", document.Summary.DetectedTables);
@@ -48,29 +46,25 @@ public sealed class WinCatalogNativeReaderTests
     public async Task ReadAsync_WithNestedCatalog_PreservesDepth()
     {
         using var stream = WinCatalogNativeFixture.CreateNestedCatalog();
-        var result = await plugin.ReadAsync(WinCatalogNativeFixture.ReadRequest(stream, "nested.w3cat"));
-        Assert.True(result.Success);
-        var document = Assert.IsType<WinCatalogNativeReportDocument>(result.Payload);
-        Assert.Contains(document.Rows, r => r["name"]?.ToString() == "deep.txt");
-        Assert.Contains(document.Rows, r => r["name"]?.ToString() == "sib1.txt");
-        Assert.Contains(document.Rows, r => r["name"]?.ToString() == "sib2.txt");
+        var document = await WinCatalogReaderFixture.ReadAsync(plugin, stream, "nested.w3cat");
+        Assert.Contains(document.Rows, r => r.Name == "deep.txt");
+        Assert.Contains(document.Rows, r => r.Name == "sib1.txt");
+        Assert.Contains(document.Rows, r => r.Name == "sib2.txt");
     }
 
     [Fact]
     public async Task ReadAsync_WithEmptyCatalog_ReturnsEmptyError()
     {
         using var stream = WinCatalogNativeFixture.CreateEmptyCatalog();
-        var result = await plugin.ReadAsync(WinCatalogNativeFixture.ReadRequest(stream));
-        Assert.False(result.Success);
-        Assert.Contains("no importable entries", result.Error);
+        var error = await Assert.ThrowsAnyAsync<Exception>(() => WinCatalogReaderFixture.ReadAsync(plugin, stream));
+        Assert.Contains("no importable entries", error.Message);
     }
 
     [Fact]
     public async Task ReadAsync_WithTruncatedInput_ReturnsCorruptError()
     {
         using var stream = new MemoryStream(WinCatalogNativeFixture.TruncatedHeader(), writable: false);
-        var result = await plugin.ReadAsync(WinCatalogNativeFixture.ReadRequest(stream));
-        Assert.False(result.Success);
+        await Assert.ThrowsAnyAsync<Exception>(() => WinCatalogReaderFixture.ReadAsync(plugin, stream));
     }
 
     [Fact]
@@ -80,7 +74,7 @@ public sealed class WinCatalogNativeReaderTests
         using var cts = new CancellationTokenSource();
         cts.Cancel();
         await Assert.ThrowsAnyAsync<System.OperationCanceledException>(() =>
-            plugin.ReadAsync(WinCatalogNativeFixture.ReadRequest(stream), cts.Token));
+            WinCatalogReaderFixture.ReadAsync(plugin, stream, cancellationToken: cts.Token));
     }
 
     [Fact]
@@ -96,9 +90,7 @@ public sealed class WinCatalogNativeReaderTests
                 """;
             command.ExecuteNonQuery();
         });
-        var result = await plugin.ReadAsync(WinCatalogNativeFixture.ReadRequest(stream));
-        Assert.True(result.Success);
-        var document = Assert.IsType<WinCatalogNativeReportDocument>(result.Payload);
-        Assert.Contains(document.Rows, r => r["name"]?.ToString() == "good.txt");
+        var document = await WinCatalogReaderFixture.ReadAsync(plugin, stream);
+        Assert.Contains(document.Rows, r => r.Name == "good.txt");
     }
 }

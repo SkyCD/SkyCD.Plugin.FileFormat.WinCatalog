@@ -2,8 +2,6 @@ using System;
 using System.IO;
 using System.Text;
 using Microsoft.Data.Sqlite;
-using SkyCD.SDK.Capabilities.FileFormats;
-using SkyCD.Plugin.FileFormat.WinCatalog.Native;
 using SkyCD.TestSupport;
 
 namespace SkyCD.Plugin.FileFormat.WinCatalog.Tests;
@@ -89,17 +87,6 @@ public static class WinCatalogNativeFixture
                 """;
             command.ExecuteNonQuery();
         });
-    }
-
-    public static FileFormatReadRequest ReadRequest(Stream source, string fileName = "catalog.w3cat")
-    {
-        return new FileFormatReadRequest
-        {
-            Source = source,
-            FormatId = "wincatalog-native",
-            FileName = fileName,
-            SourcePath = fileName
-        };
     }
 
     public static byte[] TruncatedHeader() => Encoding.ASCII.GetBytes("SQLite forma");

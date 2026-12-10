@@ -1,7 +1,9 @@
+using System;
 using System.IO;
 using System.Threading.Tasks;
 using SkyCD.Plugin.FileFormat.WinCatalog.Native;
 using Xunit;
+using SkyCD.SDK.Capabilities.FileFormats;
 
 namespace SkyCD.Plugin.FileFormat.WinCatalog.Tests;
 
@@ -55,29 +57,22 @@ public sealed class WinCatalogNativeDetectionTests
     public async Task ReadAsync_WithLegacyProfile_ReturnsActionableError()
     {
         using var stream = WinCatalogNativeFixture.CreateCatalog();
-        var result = await plugin.ReadAsync(WinCatalogNativeFixture.ReadRequest(stream, "legacy.wcat"));
-        Assert.False(result.Success);
-        Assert.Contains("Legacy WinCatalog profile", result.Error);
+        var error = await Assert.ThrowsAnyAsync<Exception>(() => WinCatalogReaderFixture.ReadAsync(plugin, stream, "legacy.wcat"));
+        Assert.Contains("Legacy WinCatalog profile", error.Message);
     }
 
     [Fact]
     public async Task ReadAsync_WithUnrelatedSqlite_ReturnsUnsupportedSchema()
     {
         using var stream = WinCatalogNativeFixture.CreateUnrelatedSqlite();
-        var result = await plugin.ReadAsync(WinCatalogNativeFixture.ReadRequest(stream));
-        Assert.False(result.Success);
-        Assert.Contains("schema", result.Error, System.StringComparison.OrdinalIgnoreCase);
+        var error = await Assert.ThrowsAnyAsync<Exception>(() => WinCatalogReaderFixture.ReadAsync(plugin, stream));
+        Assert.Contains("schema", error.Message, System.StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
-    public async Task WriteAsync_IsReadOnly()
+    public void PluginIsReadOnly()
     {
-        var result = await plugin.WriteAsync(new SkyCD.SDK.Capabilities.FileFormats.FileFormatWriteRequest
-        {
-            FormatId = "wincatalog-native",
-            Target = new MemoryStream(),
-            Payload = new object()
-        });
-        Assert.False(result.Success);
+        Assert.IsAssignableFrom<IFileReader>(plugin);
+        Assert.False((object)plugin is IFileWriter);
     }
 }

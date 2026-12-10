@@ -5,7 +5,6 @@ using System.Text;
 using System.Threading.Tasks;
 using SkyCD.Plugin.FileFormat.WinCatalog.Csv;
 using SkyCD.Plugin.FileFormat.WinCatalog.Csv.Models;
-using SkyCD.SDK.Capabilities.FileFormats;
 using Xunit;
 
 namespace SkyCD.Plugin.FileFormat.WinCatalog.Tests;
@@ -30,13 +29,10 @@ public sealed class WinCatalogCsvLegacyEncodingTests
         var plugin = new WinCatalogCsvPlugin();
         Assert.True(plugin.CanHandleContent(stream));
 
-        var result = await plugin.ReadAsync(new FileFormatReadRequest { FormatId = "wincatalog-csv", Source = stream });
-
-        Assert.True(result.Success, result.Error);
-        var document = Assert.IsType<WinCatalogCsvReportDocument>(result.Payload);
+        var document = await WinCatalogReaderFixture.ReadAsync(plugin, stream);
         Assert.Equal(expectedEncoding, document.Summary.DetectedEncoding);
         Assert.Equal(0, document.Summary.SkippedRecordsCount);
-        Assert.DoesNotContain(document.Rows, row => row.Values.Any(value => value?.ToString()?.Contains('\uFFFD') == true));
+        Assert.DoesNotContain(document.Rows, row => row.Name.Contains('\uFFFD') || row.Properties.Values.Any(value => value?.ToString()?.Contains('\uFFFD') == true));
     }
 
     [Theory]
@@ -47,11 +43,8 @@ public sealed class WinCatalogCsvLegacyEncodingTests
     {
         using var stream = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", "WinCatalogCsv", name));
         var plugin = new WinCatalogCsvPlugin();
-        var result = await plugin.ReadAsync(new FileFormatReadRequest { FormatId = "wincatalog-csv", Source = stream });
-
-        Assert.True(result.Success, result.Error);
-        var document = Assert.IsType<WinCatalogCsvReportDocument>(result.Payload);
-        Assert.Contains(document.Rows, row => Equals(row["name"], expectedName));
+        var document = await WinCatalogReaderFixture.ReadAsync(plugin, stream);
+        Assert.Contains(document.Rows, row => Equals(row.Name, expectedName));
     }
 
     [Theory]
@@ -75,13 +68,10 @@ public sealed class WinCatalogCsvLegacyEncodingTests
 
         Assert.True(plugin.CanHandleContent(stream));
 
-        var result = await plugin.ReadAsync(new FileFormatReadRequest { FormatId = "wincatalog-csv", Source = stream });
-
-        Assert.True(result.Success, result.Error);
-        var document = Assert.IsType<WinCatalogCsvReportDocument>(result.Payload);
+        var document = await WinCatalogReaderFixture.ReadAsync(plugin, stream);
         Assert.Equal(expectedEncoding, document.Summary.DetectedEncoding);
-        Assert.Contains(document.Rows, row => Equals(row["name"], name));
-        Assert.DoesNotContain(document.Rows, row => row.Values.Any(value => value?.ToString()?.Contains('\uFFFD') == true));
+        Assert.Contains(document.Rows, row => Equals(row.Name, name));
+        Assert.DoesNotContain(document.Rows, row => row.Name.Contains('\uFFFD') || row.Properties.Values.Any(value => value?.ToString()?.Contains('\uFFFD') == true));
     }
 
     [Fact]
@@ -92,11 +82,9 @@ public sealed class WinCatalogCsvLegacyEncodingTests
 
         Assert.False(plugin.CanHandleContent(stream));
 
-        var result = await plugin.ReadAsync(new FileFormatReadRequest { FormatId = "wincatalog-csv", Source = stream });
-
-        Assert.False(result.Success);
-        Assert.Contains("UTF-8", result.Error);
-        Assert.Contains("not decoded with a lossy fallback", result.Error);
+        var error = await Assert.ThrowsAnyAsync<Exception>(() => WinCatalogReaderFixture.ReadAsync(plugin, stream));
+        Assert.Contains("UTF-8", error.Message);
+        Assert.Contains("not decoded with a lossy fallback", error.Message);
     }
 
     private static string BuildReport(string name, string comment) =>
