@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -8,6 +9,8 @@ namespace SkyCD.Plugin.FileFormat.WinCatalog.Tests;
 internal sealed class TestTemporaryFileService : IPluginTemporaryFileService
 {
     public string? LastDirectory { get; private set; }
+    public IPluginTemporaryDirectoryLease CreateDirectory(string? parentDirectory = null) =>
+        throw new NotSupportedException();
 
     public IPluginTemporaryFileLease Create(string fileName)
     {

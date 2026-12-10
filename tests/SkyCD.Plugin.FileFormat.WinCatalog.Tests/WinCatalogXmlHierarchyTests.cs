@@ -9,6 +9,7 @@ using System.Xml;
 using SkyCD.SDK.Capabilities.FileFormats;
 using SkyCD.Plugin.FileFormat.WinCatalog.Xml;
 using Xunit;
+using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.Plugin.FileFormat.WinCatalog.Xml.Models;
 
 namespace SkyCD.Plugin.FileFormat.WinCatalog.Tests;
@@ -17,31 +18,9 @@ public sealed class WinCatalogXmlHierarchyTests
 {
     private readonly WinCatalogXmlPlugin plugin = new();
 
-    private async Task<FileFormatReadResult> ReadFixtureAsync(string fileName)
-    {
-        var fixturePath = Path.Combine(AppContext.BaseDirectory, "Fixtures", "WinCatalogXml", fileName);
-        await using var stream = File.OpenRead(fixturePath);
-        return await plugin.ReadAsync(new FileFormatReadRequest
-        {
-            Source = stream,
-            FormatId = "wincatalog-xml",
-            FileName = fileName
-        });
-    }
-
-    private static async Task<WinCatalogXmlReportDocument> ReadDocumentAsync(string fileName)
-    {
-        var fixturePath = Path.Combine(AppContext.BaseDirectory, "Fixtures", "WinCatalogXml", fileName);
-        await using var stream = File.OpenRead(fixturePath);
-        var result = await new WinCatalogXmlPlugin().ReadAsync(new FileFormatReadRequest
-        {
-            Source = stream,
-            FormatId = "wincatalog-xml",
-            FileName = fileName
-        });
-        Assert.True(result.Success, result.Error);
-        return Assert.IsType<WinCatalogXmlReportDocument>(result.Payload);
-    }
+    private static Task<WinCatalogReadReport<WinCatalogXmlImportSummary>> ReadDocumentAsync(string fileName) =>
+        WinCatalogReaderFixture.ReadAsync<WinCatalogXmlImportSummary>(new WinCatalogXmlPlugin(),
+            Path.Combine(AppContext.BaseDirectory, "Fixtures", "WinCatalogXml", fileName));
 
     [Fact]
     public async Task ReadAsync_NestedEnglishReport_ReconstructsHierarchyAndMetadata()
@@ -55,27 +34,27 @@ public sealed class WinCatalogXmlHierarchyTests
         Assert.Empty(document.Summary.UnsupportedFields);
         Assert.Equal(10, document.Summary.ImportedItemsCount);
 
-        var rows = document.ToDictionary(row => (string)row["nodeId"]!, row => row);
+        var rows = document.Rows.ToDictionary(row => row.Id, row => row);
 
         var disk1 = rows["media:Archive Disk 1"];
-        Assert.Equal("media", disk1["kind"]);
-        Assert.Null(disk1["parentId"]);
-        Assert.Equal("734003200", disk1["sizeBytes"]);
-        var disk1Properties = Assert.IsType<Dictionary<string, object?>>(disk1["properties"]);
+        Assert.Equal(CatalogRecordKind.Media, disk1.Kind);
+        Assert.Null(disk1.ParentId);
+        Assert.Equal(734003200L, disk1.Size);
+        var disk1Properties = disk1.Properties;
         Assert.Equal("ARCH1", disk1Properties["VolumeLabel"]);
         Assert.Equal("Backup archive disk", disk1Properties["Comments"]);
 
         var documents = rows["folder:Archive Disk 1/Documents"];
-        Assert.Equal("folder", documents["kind"]);
-        Assert.Equal("media:Archive Disk 1", documents["parentId"]);
+        Assert.Equal(CatalogRecordKind.Folder, documents.Kind);
+        Assert.Equal("media:Archive Disk 1", documents.ParentId);
 
         var manuals = rows["folder:Archive Disk 1/Documents/Manuals"];
-        Assert.Equal("folder:Archive Disk 1/Documents", manuals["parentId"]);
+        Assert.Equal("folder:Archive Disk 1/Documents", manuals.ParentId);
 
         var readme = rows["file:Archive Disk 1/Documents/readme.txt"];
-        Assert.Equal("file", readme["kind"]);
-        Assert.Equal("1024", readme["sizeBytes"]);
-        var readmeProperties = Assert.IsType<Dictionary<string, object?>>(readme["properties"]);
+        Assert.Equal(CatalogRecordKind.File, readme.Kind);
+        Assert.Equal(1024L, readme.Size);
+        var readmeProperties = readme.Properties;
         Assert.Equal("Documentation \"v1.0\", initial draft", readmeProperties["Comments"]);
         Assert.Equal("docs", readmeProperties["Tags"]);
         Assert.Equal("4", readmeProperties["Rating"]);
@@ -84,13 +63,13 @@ public sealed class WinCatalogXmlHierarchyTests
         Assert.Equal("2026", readmeProperties["WinCatalogSchemaVersion"]);
 
         var catalogDat = rows["file:Archive Disk 1/catalog.dat"];
-        Assert.Equal("media:Archive Disk 1", catalogDat["parentId"]);
+        Assert.Equal("media:Archive Disk 1", catalogDat.ParentId);
 
         var sample = rows["file:Archive Disk 2/Photos/2026/sample.jpg"];
-        Assert.Equal("1572864", sample["sizeBytes"]);
-        var sampleProperties = Assert.IsType<Dictionary<string, object?>>(sample["properties"]);
+        Assert.Equal(1572864L, sample.Size);
+        var sampleProperties = sample.Properties;
         Assert.Equal("8A9B0C1D", sampleProperties["CRC32"]);
-        Assert.Equal("2026-01-15 08:00:00", Assert.IsType<Dictionary<string, object?>>(rows["folder:Archive Disk 2/Photos"]["properties"])["DateCreated"]);
+        Assert.Equal("2026-01-15 08:00:00", rows["folder:Archive Disk 2/Photos"].Properties["DateCreated"]);
     }
 
     [Fact]
@@ -98,14 +77,14 @@ public sealed class WinCatalogXmlHierarchyTests
     {
         var document = await ReadDocumentAsync("wincatalog-nested-ru.xml");
 
-        var rows = document.ToDictionary(row => (string)row["nodeId"]!, row => row);
+        var rows = document.Rows.ToDictionary(row => row.Id, row => row);
         Assert.Contains("media:Музыка", rows.Keys);
         Assert.Contains("folder:Музыка/Классика", rows.Keys);
         Assert.Contains("file:Музыка/Классика/Чайковский - Лебединое озеро.flac", rows.Keys);
 
         var flac = rows["file:Музыка/Классика/Чайковский - Лебединое озеро.flac"];
-        Assert.Equal("13107200", flac["sizeBytes"]);
-        var properties = Assert.IsType<Dictionary<string, object?>>(flac["properties"]);
+        Assert.Equal(13107200L, flac.Size);
+        var properties = flac.Properties;
         Assert.Equal("2025-02-15 18:30:00", properties["DateModified"]);
         Assert.Equal("Русская запись", properties["Comments"]);
         Assert.Equal("классика", properties["Tags"]);
@@ -117,19 +96,19 @@ public sealed class WinCatalogXmlHierarchyTests
     {
         var document = await ReadDocumentAsync("wincatalog-empty-fields.xml");
 
-        var rows = document.ToDictionary(row => (string)row["nodeId"]!, row => row);
+        var rows = document.Rows.ToDictionary(row => row.Id, row => row);
         Assert.Contains("media:Empty Disk", rows.Keys);
         Assert.Contains("folder:Empty Disk/Empty Folder", rows.Keys);
 
         var noMetadata = rows["file:Empty Disk/Empty Folder/no-metadata.txt"];
-        Assert.Equal("0", noMetadata["sizeBytes"]);
-        var properties = Assert.IsType<Dictionary<string, object?>>(noMetadata["properties"]);
+        Assert.Equal(0L, noMetadata.Size);
+        var properties = noMetadata.Properties;
         Assert.DoesNotContain("Comments", properties.Keys);
         Assert.DoesNotContain("DateModified", properties.Keys);
 
         var withComment = rows["file:Empty Disk/Empty Folder/with-comment.txt"];
-        Assert.Equal("512", withComment["sizeBytes"]);
-        var withCommentProperties = Assert.IsType<Dictionary<string, object?>>(withComment["properties"]);
+        Assert.Equal(512L, withComment.Size);
+        var withCommentProperties = withComment.Properties;
         Assert.Equal("Only a comment", withCommentProperties["Comments"]);
     }
 
@@ -142,16 +121,16 @@ public sealed class WinCatalogXmlHierarchyTests
         Assert.True(document.Summary.IsPartialReport);
         Assert.Equal(3, document.Summary.ImportedItemsCount);
 
-        var rows = document.ToDictionary(row => (string)row["nodeId"]!, row => row);
+        var rows = document.Rows.ToDictionary(row => row.Id, row => row);
         Assert.Contains("media:Archive Disk 1", rows.Keys);
         Assert.Contains("media:Archive Disk 2", rows.Keys);
 
-        var readme = rows.Values.Single(row => (string)row["name"]! == "readme.txt");
-        Assert.Equal("1024", readme["sizeBytes"]);
-        Assert.Equal("file", readme["kind"]);
+        var readme = rows.Values.Single(row => row.Name == "readme.txt");
+        Assert.Equal(1024L, readme.Size);
+        Assert.Equal(CatalogRecordKind.File, readme.Kind);
 
-        var manualIndex = rows.Values.Single(row => (string)row["name"]! == "manual-index.txt");
-        var manualProperties = Assert.IsType<Dictionary<string, object?>>(manualIndex["properties"]);
+        var manualIndex = rows.Values.Single(row => row.Name == "manual-index.txt");
+        var manualProperties = manualIndex.Properties;
         Assert.Equal("manuals", manualProperties["Tags"]);
     }
 
@@ -160,20 +139,20 @@ public sealed class WinCatalogXmlHierarchyTests
     {
         var document = await ReadDocumentAsync("wincatalog-2026-grouped-custom.xml");
         var rows = document.Rows;
-        var media = Assert.Single(rows, row => Equals(row["kind"], "media"));
-        var collection = Assert.Single(rows, row => Equals(row["name"], "New Folder"));
-        var videos = Assert.Single(rows, row => Equals(row["name"], "Videos"));
-        var captures = Assert.Single(rows, row => Equals(row["name"], "Captures"));
-        var video = Assert.Single(rows, row => Equals(row["name"], "20260914_172056.mp4"));
+        var media = Assert.Single(rows, row => row.Kind == CatalogRecordKind.Media);
+        var collection = Assert.Single(rows, row => Equals(row.Name, "New Folder"));
+        var videos = Assert.Single(rows, row => Equals(row.Name, "Videos"));
+        var captures = Assert.Single(rows, row => Equals(row.Name, "Captures"));
+        var video = Assert.Single(rows, row => Equals(row.Name, "20260914_172056.mp4"));
 
-        Assert.Equal("folder", collection["kind"]);
-        Assert.Equal("folder", videos["kind"]);
-        Assert.Equal("folder", captures["kind"]);
-        Assert.Equal("file", video["kind"]);
-        Assert.Equal(media["nodeId"], collection["parentId"]);
-        Assert.Equal(collection["nodeId"], videos["parentId"]);
-        Assert.Equal(videos["nodeId"], captures["parentId"]);
-        Assert.Equal(videos["nodeId"], video["parentId"]);
+        Assert.Equal(CatalogRecordKind.Folder, collection.Kind);
+        Assert.Equal(CatalogRecordKind.Folder, videos.Kind);
+        Assert.Equal(CatalogRecordKind.Folder, captures.Kind);
+        Assert.Equal(CatalogRecordKind.File, video.Kind);
+        Assert.Equal(media.Id, collection.ParentId);
+        Assert.Equal(collection.Id, videos.ParentId);
+        Assert.Equal(videos.Id, captures.ParentId);
+        Assert.Equal(videos.Id, video.ParentId);
         AssertNoFilesParentEntries(rows);
     }
 
@@ -189,69 +168,50 @@ public sealed class WinCatalogXmlHierarchyTests
             </Entries></Document>
             """;
         using var stream = new MemoryStream(Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(xml)).ToArray());
-        var result = await plugin.ReadAsync(new FileFormatReadRequest
-        {
-            Source = stream,
-            FormatId = "wincatalog-xml",
-            FileName = "grouped.xml"
-        });
-
-        Assert.True(result.Success, result.Error);
-        var document = Assert.IsType<WinCatalogXmlReportDocument>(result.Payload);
+        var document = await WinCatalogReaderFixture.ReadAsync(plugin, stream, "grouped.xml");
         var rows = document.Rows;
         Assert.Equal(4, rows.Count);
-        var media = Assert.Single(rows, row => Equals(row["kind"], "media"));
-        var collection = Assert.Single(rows, row => Equals(row["name"], "Collection"));
-        var videos = Assert.Single(rows, row => Equals(row["name"], "Videos"));
-        var file = Assert.Single(rows, row => Equals(row["name"], "hello.txt"));
+        var media = Assert.Single(rows, row => row.Kind == CatalogRecordKind.Media);
+        var collection = Assert.Single(rows, row => Equals(row.Name, "Collection"));
+        var videos = Assert.Single(rows, row => Equals(row.Name, "Videos"));
+        var file = Assert.Single(rows, row => Equals(row.Name, "hello.txt"));
 
-        Assert.Equal("folder", collection["kind"]);
-        Assert.Equal("folder", videos["kind"]);
-        Assert.Equal("file", file["kind"]);
-        Assert.Equal(media["nodeId"], collection["parentId"]);
-        Assert.Equal(collection["nodeId"], videos["parentId"]);
-        Assert.Equal(videos["nodeId"], file["parentId"]);
-        Assert.Equal("42", file["sizeBytes"]);
+        Assert.Equal(CatalogRecordKind.Folder, collection.Kind);
+        Assert.Equal(CatalogRecordKind.Folder, videos.Kind);
+        Assert.Equal(CatalogRecordKind.File, file.Kind);
+        Assert.Equal(media.Id, collection.ParentId);
+        Assert.Equal(collection.Id, videos.ParentId);
+        Assert.Equal(videos.Id, file.ParentId);
+        Assert.Equal(42L, file.Size);
         AssertNoFilesParentEntries(rows);
     }
 
-    private static void AssertNoFilesParentEntries(IEnumerable<Dictionary<string, object?>> rows)
+    private static void AssertNoFilesParentEntries(IEnumerable<CatalogRecord> rows)
     {
-        var fileIds = rows.Where(row => Equals(row["kind"], "file")).Select(row => row["nodeId"]).ToHashSet();
-        Assert.DoesNotContain(rows, row => fileIds.Contains(row["parentId"]));
+        var fileIds = rows.Where(row => row.Kind == CatalogRecordKind.File).Select(row => row.Id).ToHashSet();
+        Assert.DoesNotContain(rows, row => fileIds.Contains(row.ParentId));
     }
 
     [Fact]
     public async Task ReadAsync_MalformedXml_ReturnsFailureWithDiagnostic()
     {
-        var result = await ReadFixtureAsync("wincatalog-malformed.xml");
-
-        Assert.False(result.Success);
-        Assert.False(string.IsNullOrWhiteSpace(result.Error));
+        var error = await Assert.ThrowsAnyAsync<Exception>(() => ReadDocumentAsync("wincatalog-malformed.xml"));
+        Assert.False(string.IsNullOrWhiteSpace(error.Message));
     }
 
     [Fact]
     public async Task ReadAsync_DtdAndExternalEntities_AreRejected()
     {
-        var result = await ReadFixtureAsync("wincatalog-dtd-entity.xml");
-
-        Assert.False(result.Success);
-        Assert.False(string.IsNullOrWhiteSpace(result.Error));
+        var error = await Assert.ThrowsAnyAsync<Exception>(() => ReadDocumentAsync("wincatalog-dtd-entity.xml"));
+        Assert.False(string.IsNullOrWhiteSpace(error.Message));
     }
 
     [Fact]
     public async Task ReadAsync_EmptyWinCatalogRoot_IsRejectedAsUnrecognizable()
     {
         using var stream = new MemoryStream("<WinCatalog version=\"2026\"/>"u8.ToArray());
-        var result = await plugin.ReadAsync(new FileFormatReadRequest
-        {
-            Source = stream,
-            FormatId = "wincatalog-xml",
-            FileName = "empty.xml"
-        });
-
-        Assert.False(result.Success);
-        Assert.Contains("does not contain a recognizable WinCatalog XML report", result.Error);
+        var error = await Assert.ThrowsAnyAsync<Exception>(() => WinCatalogReaderFixture.ReadAsync(plugin, stream, "empty.xml"));
+        Assert.Contains("does not contain a recognizable WinCatalog XML report", error.Message);
     }
 
     [Fact]
@@ -266,31 +226,15 @@ public sealed class WinCatalogXmlHierarchyTests
             "  </Disks>\r\n" +
             "</WinCatalog>";
         using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(xml));
-        var result = await plugin.ReadAsync(new FileFormatReadRequest
-        {
-            Source = stream,
-            FormatId = "wincatalog-xml",
-            FileName = "old.xml"
-        });
-
-        Assert.False(result.Success);
-        Assert.Contains("unsupported schema version", result.Error);
+        var error = await Assert.ThrowsAnyAsync<Exception>(() => WinCatalogReaderFixture.ReadAsync(plugin, stream, "old.xml"));
+        Assert.Contains("unsupported schema version", error.Message);
     }
 
     [Fact]
-    public async Task ReadAsync_WriteIsNotSupported()
+    public void PluginIsReadOnly()
     {
-        using var stream = new MemoryStream();
-        var result = await plugin.WriteAsync(new FileFormatWriteRequest
-        {
-            Target = stream,
-            FormatId = "wincatalog-xml",
-            FileName = "export.xml",
-            Payload = new List<Dictionary<string, object?>>()
-        });
-
-        Assert.False(result.Success);
-        Assert.Contains("read-only", result.Error);
+        Assert.IsAssignableFrom<IFileReader>(plugin);
+        Assert.False((object)plugin is IFileWriter);
     }
 
     [Fact]
@@ -306,25 +250,17 @@ public sealed class WinCatalogXmlHierarchyTests
             "  </Disks>\r\n" +
             "</WinCatalog>";
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(xml));
-        var result = await plugin.ReadAsync(new FileFormatReadRequest
-        {
-            Source = stream,
-            FormatId = "wincatalog-xml",
-            FileName = "blank-locations.xml"
-        });
-
-        Assert.True(result.Success, result.Error);
-        var document = Assert.IsType<WinCatalogXmlReportDocument>(result.Payload);
+        var document = await WinCatalogReaderFixture.ReadAsync(plugin, stream, "blank-locations.xml");
 
         Assert.Contains("Item 'Disk 1': blank Physical Location value was ignored.", document.Summary.SkippedReasons);
         Assert.Contains("Item 'blank.txt': blank Physical Location value was ignored.", document.Summary.SkippedReasons);
 
-        var kept = document.Rows.Single(row => string.Equals(row["name"]?.ToString(), "kept.txt", StringComparison.Ordinal));
-        var keptProperties = Assert.IsAssignableFrom<Dictionary<string, object?>>(kept["properties"]);
+        var kept = document.Rows.Single(row => string.Equals(row.Name, "kept.txt", StringComparison.Ordinal));
+        var keptProperties = kept.Properties;
         Assert.Equal("Shelf 2", keptProperties["PhysicalLocation"]);
 
-        var blank = document.Rows.Single(row => string.Equals(row["name"]?.ToString(), "blank.txt", StringComparison.Ordinal));
-        var blankProperties = Assert.IsAssignableFrom<Dictionary<string, object?>>(blank["properties"]);
+        var blank = document.Rows.Single(row => string.Equals(row.Name, "blank.txt", StringComparison.Ordinal));
+        var blankProperties = blank.Properties;
         Assert.DoesNotContain("PhysicalLocation", blankProperties.Keys);
     }
 
@@ -340,21 +276,13 @@ public sealed class WinCatalogXmlHierarchyTests
             "  </Results>\r\n" +
             "</WinCatalog>";
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(xml));
-        var result = await plugin.ReadAsync(new FileFormatReadRequest
-        {
-            Source = stream,
-            FormatId = "wincatalog-xml",
-            FileName = "flat-blank-locations.xml"
-        });
-
-        Assert.True(result.Success, result.Error);
-        var document = Assert.IsType<WinCatalogXmlReportDocument>(result.Payload);
+        var document = await WinCatalogReaderFixture.ReadAsync(plugin, stream, "flat-blank-locations.xml");
 
         Assert.Contains(document.Summary.SkippedReasons, reason => reason.Contains("blank Physical Location value was ignored.", StringComparison.Ordinal));
         Assert.DoesNotContain(document.Summary.SkippedReasons, reason => reason.Contains("no-loc.txt", StringComparison.Ordinal));
 
-        var kept = document.Rows.Single(row => string.Equals(row["name"]?.ToString(), "kept.txt", StringComparison.Ordinal));
-        var keptProperties = Assert.IsAssignableFrom<Dictionary<string, object?>>(kept["properties"]);
+        var kept = document.Rows.Single(row => string.Equals(row.Name, "kept.txt", StringComparison.Ordinal));
+        var keptProperties = kept.Properties;
         Assert.Equal("Shelf 3", keptProperties["PhysicalLocation"]);
     }
 }

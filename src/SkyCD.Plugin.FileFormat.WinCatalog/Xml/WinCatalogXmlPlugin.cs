@@ -1,18 +1,22 @@
-using System;
-using System.IO;
-using System.Threading;
-using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.FileFormats;
+using SkyCD.Plugin.FileFormat.WinCatalog.Import;
 using SkyCD.Plugin.FileFormat.WinCatalog.Xml.Exceptions;
 using SkyCD.Plugin.FileFormat.WinCatalog.Xml.Import;
 using SkyCD.Plugin.FileFormat.WinCatalog.Xml.Parsing;
+using SkyCD.SDK.Capabilities.Catalog;
+using SkyCD.SDK.Capabilities.FileFormats;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Runtime.CompilerServices;
+using System.Threading;
+using System;
 
 namespace SkyCD.Plugin.FileFormat.WinCatalog.Xml;
 
 /// <summary>
 /// File format capability plugin for importing WinCatalog XML reports (read-only).
 /// </summary>
-public sealed class WinCatalogXmlPlugin : IFileFormatPluginCapability, IContentAwareFileFormatCapability
+public sealed class WinCatalogXmlPlugin : IFileReader, IContentAwareFileFormatCapability
 {
     public FileFormatDescriptor SupportedFormat =>
         new(
@@ -52,61 +56,30 @@ public sealed class WinCatalogXmlPlugin : IFileFormatPluginCapability, IContentA
         }
     }
 
-    public async Task<FileFormatReadResult> ReadAsync(
-        FileFormatReadRequest request,
-        CancellationToken cancellationToken = default)
+    public FileReadResult ReadAsync(string sourcePath, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            var initialPosition = request.Source.CanSeek ? request.Source.Position : -1;
-            try
-            {
-                if (request.Source.CanSeek &&
-                    !WinCatalogXmlRecognizer.IsWinCatalogXml(request.Source))
-                {
-                    throw new WinCatalogXmlRootException();
-                }
-            }
-            finally
-            {
-                if (initialPosition >= 0 && request.Source.CanSeek)
-                {
-                    request.Source.Position = initialPosition;
-                }
-            }
-
-            request.Progress?.Report(10);
-
-            var parseResult = WinCatalogXmlParser.Parse(request.Source, cancellationToken);
-            request.Progress?.Report(50);
-
-            var document = WinCatalogXmlHierarchyBuilder.Compose(parseResult);
-            request.Progress?.Report(100);
-
-            return new FileFormatReadResult
-            {
-                Success = true,
-                Payload = document
-            };
-        }
-        catch (Exception exception)
-        {
-            return new FileFormatReadResult
-            {
-                Success = false,
-                Error = exception.Message
-            };
-        }
+        var metadata = new Dictionary<string, object?>(StringComparer.Ordinal);
+        return new FileReadResult(ReadRecordsAsync(sourcePath, metadata, cancellationToken),
+            new ReadOnlyDictionary<string, object?>(metadata));
     }
 
-    public Task<FileFormatWriteResult> WriteAsync(
-        FileFormatWriteRequest request,
-        CancellationToken cancellationToken = default)
+    private async IAsyncEnumerable<CatalogRecord> ReadRecordsAsync(string sourcePath,
+        Dictionary<string, object?> metadata, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        return Task.FromResult(new FileFormatWriteResult
+        cancellationToken.ThrowIfCancellationRequested();
+        await using var source = File.OpenRead(sourcePath);
+        if (!CanHandleContent(source))
         {
-            Success = false,
-            Error = "WinCatalog XML export is not supported. Format is read-only."
-        });
+            throw new WinCatalogXmlRootException();
+        }
+
+        var parseResult = WinCatalogXmlParser.Parse(source, cancellationToken);
+
+        var document = WinCatalogXmlHierarchyBuilder.Compose(parseResult);
+        foreach (var item in WinCatalogImportItems.Create(document.Rows, document.Summary, metadata, cancellationToken))
+        {
+            yield return item;
+        }
+
     }
 }

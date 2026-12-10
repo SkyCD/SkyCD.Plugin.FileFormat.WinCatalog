@@ -8,6 +8,7 @@ using SkyCD.SDK.Capabilities.FileFormats;
 using SkyCD.Plugin.FileFormat.WinCatalog.Csv;
 using SkyCD.Plugin.FileFormat.WinCatalog.Csv.Exceptions;
 using Xunit;
+using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.Plugin.FileFormat.WinCatalog.Csv.Models;
 
 namespace SkyCD.Plugin.FileFormat.WinCatalog.Tests;
@@ -22,37 +23,29 @@ public sealed class WinCatalogCsvHierarchyTests
         var fixturePath = Path.Combine(AppContext.BaseDirectory, "Fixtures", "WinCatalogCsv", "wincatalog-standard-en.csv");
         await using var stream = File.OpenRead(fixturePath);
 
-        var result = await plugin.ReadAsync(new FileFormatReadRequest
-        {
-            FormatId = "wincatalog-csv",
-            Source = stream,
-            FileName = "wincatalog-standard-en.csv"
-        });
-
-        Assert.True(result.Success, result.Error);
-        var doc = Assert.IsType<WinCatalogCsvReportDocument>(result.Payload);
+        var doc = await WinCatalogReaderFixture.ReadAsync(plugin, stream, "wincatalog-standard-en.csv");
 
         // Verify media roots
-        var mediaNodes = doc.Rows.Where(r => string.Equals(r["kind"]?.ToString(), "media", StringComparison.OrdinalIgnoreCase)).ToList();
+        var mediaNodes = doc.Rows.Where(r => r.Kind == CatalogRecordKind.Media).ToList();
         Assert.Equal(2, mediaNodes.Count);
-        Assert.Contains(mediaNodes, m => string.Equals(m["name"]?.ToString(), "Archive Disk 1", StringComparison.Ordinal));
-        Assert.Contains(mediaNodes, m => string.Equals(m["name"]?.ToString(), "Archive Disk 2", StringComparison.Ordinal));
+        Assert.Contains(mediaNodes, m => string.Equals(m.Name, "Archive Disk 1", StringComparison.Ordinal));
+        Assert.Contains(mediaNodes, m => string.Equals(m.Name, "Archive Disk 2", StringComparison.Ordinal));
 
         // Verify duplicate filenames in distinct paths
-        var readmeNodes = doc.Rows.Where(r => string.Equals(r["name"]?.ToString(), "readme.txt", StringComparison.Ordinal)).ToList();
+        var readmeNodes = doc.Rows.Where(r => string.Equals(r.Name, "readme.txt", StringComparison.Ordinal)).ToList();
         Assert.Equal(3, readmeNodes.Count);
 
         // Every node must have a unique stable Id
-        var ids = doc.Rows.Select(r => r["nodeId"]?.ToString()).ToList();
+        var ids = doc.Rows.Select(r => r.Id).ToList();
         Assert.Equal(ids.Count, ids.Distinct(StringComparer.Ordinal).Count());
 
         // Verify each duplicate readme has a distinct parent
-        var parentIds = readmeNodes.Select(r => r["parentId"]?.ToString()).Distinct().ToList();
+        var parentIds = readmeNodes.Select(r => r.ParentId).Distinct().ToList();
         Assert.Equal(3, parentIds.Count);
 
         // Verify metadata preservation on a leaf node
-        var samplePhoto = doc.Rows.Single(r => string.Equals(r["name"]?.ToString(), "sample.jpg", StringComparison.Ordinal));
-        var props = Assert.IsAssignableFrom<Dictionary<string, object?>>(samplePhoto["properties"]);
+        var samplePhoto = doc.Rows.Single(r => string.Equals(r.Name, "sample.jpg", StringComparison.Ordinal));
+        var props = samplePhoto.Properties;
         Assert.Equal("vacation,2026", props["Tags"]);
         Assert.Equal("Summer photo", props["Comments"]);
         Assert.Equal("5", props["Rating"]);
@@ -66,25 +59,17 @@ public sealed class WinCatalogCsvHierarchyTests
         var fixturePath = Path.Combine(AppContext.BaseDirectory, "Fixtures", "WinCatalogCsv", "wincatalog-localized-de.csv");
         await using var stream = File.OpenRead(fixturePath);
 
-        var result = await plugin.ReadAsync(new FileFormatReadRequest
-        {
-            FormatId = "wincatalog-csv",
-            Source = stream,
-            FileName = "wincatalog-localized-de.csv"
-        });
+        var doc = await WinCatalogReaderFixture.ReadAsync(plugin, stream, "wincatalog-localized-de.csv");
 
-        Assert.True(result.Success, result.Error);
-        var doc = Assert.IsType<WinCatalogCsvReportDocument>(result.Payload);
+        var media = doc.Rows.Single(r => r.Kind == CatalogRecordKind.Media);
+        Assert.Equal("Sicherung 2026", media.Name);
 
-        var media = doc.Rows.Single(r => string.Equals(r["kind"]?.ToString(), "media", StringComparison.OrdinalIgnoreCase));
-        Assert.Equal("Sicherung 2026", media["name"]);
+        var bilanz = doc.Rows.Single(r => string.Equals(r.Name, "bilanz.pdf", StringComparison.Ordinal));
+        Assert.Equal(Convert.ToInt64(Math.Round(12.5 * 1024 * 1024)), bilanz.Size);
 
-        var bilanz = doc.Rows.Single(r => string.Equals(r["name"]?.ToString(), "bilanz.pdf", StringComparison.Ordinal));
-        Assert.Equal(Convert.ToInt64(Math.Round(12.5 * 1024 * 1024)), Convert.ToInt64(bilanz["sizeBytes"]));
-
-        var notizenNodes = doc.Rows.Where(r => string.Equals(r["name"]?.ToString(), "notizen.txt", StringComparison.Ordinal)).ToList();
+        var notizenNodes = doc.Rows.Where(r => string.Equals(r.Name, "notizen.txt", StringComparison.Ordinal)).ToList();
         Assert.Equal(2, notizenNodes.Count);
-        Assert.NotEqual(notizenNodes[0]["parentId"], notizenNodes[1]["parentId"]);
+        Assert.NotEqual(notizenNodes[0].ParentId, notizenNodes[1].ParentId);
     }
 
     [Fact]
@@ -93,24 +78,16 @@ public sealed class WinCatalogCsvHierarchyTests
         var fixturePath = Path.Combine(AppContext.BaseDirectory, "Fixtures", "WinCatalogCsv", "wincatalog-filepath-partial.csv");
         await using var stream = File.OpenRead(fixturePath);
 
-        var result = await plugin.ReadAsync(new FileFormatReadRequest
-        {
-            FormatId = "wincatalog-csv",
-            Source = stream,
-            FileName = "wincatalog-filepath-partial.csv"
-        });
-
-        Assert.True(result.Success, result.Error);
-        var doc = Assert.IsType<WinCatalogCsvReportDocument>(result.Payload);
+        var doc = await WinCatalogReaderFixture.ReadAsync(plugin, stream, "wincatalog-filepath-partial.csv");
 
         Assert.True(doc.Summary.IsPartialReport);
         Assert.Equal(4, doc.Summary.ImportedRecordsCount);
 
         // Verify intermediate folder nodes were synthesized
-        var folderNodes = doc.Rows.Where(r => string.Equals(r["kind"]?.ToString(), "folder", StringComparison.OrdinalIgnoreCase)).ToList();
+        var folderNodes = doc.Rows.Where(r => r.Kind == CatalogRecordKind.Folder).ToList();
         Assert.NotEmpty(folderNodes);
-        Assert.Contains(folderNodes, f => string.Equals(f["name"]?.ToString(), "Docs", StringComparison.Ordinal));
-        Assert.Contains(folderNodes, f => string.Equals(f["name"]?.ToString(), "Specs", StringComparison.Ordinal));
+        Assert.Contains(folderNodes, f => string.Equals(f.Name, "Docs", StringComparison.Ordinal));
+        Assert.Contains(folderNodes, f => string.Equals(f.Name, "Specs", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -119,15 +96,8 @@ public sealed class WinCatalogCsvHierarchyTests
         var fixturePath = Path.Combine(AppContext.BaseDirectory, "Fixtures", "WinCatalogCsv", "wincatalog-missing-essential-path.csv");
         await using var stream = File.OpenRead(fixturePath);
 
-        var result = await plugin.ReadAsync(new FileFormatReadRequest
-        {
-            FormatId = "wincatalog-csv",
-            Source = stream,
-            FileName = "wincatalog-missing-essential-path.csv"
-        });
-
-        Assert.False(result.Success);
-        Assert.Contains("missing essential path columns", result.Error, StringComparison.OrdinalIgnoreCase);
+        var error = await Assert.ThrowsAnyAsync<Exception>(() => WinCatalogReaderFixture.ReadAsync(plugin, stream, "wincatalog-missing-essential-path.csv"));
+        Assert.Contains("missing essential path columns", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -136,15 +106,7 @@ public sealed class WinCatalogCsvHierarchyTests
         var fixturePath = Path.Combine(AppContext.BaseDirectory, "Fixtures", "WinCatalogCsv", "wincatalog-malformed-rows.csv");
         await using var stream = File.OpenRead(fixturePath);
 
-        var result = await plugin.ReadAsync(new FileFormatReadRequest
-        {
-            FormatId = "wincatalog-csv",
-            Source = stream,
-            FileName = "wincatalog-malformed-rows.csv"
-        });
-
-        Assert.True(result.Success, result.Error);
-        var doc = Assert.IsType<WinCatalogCsvReportDocument>(result.Payload);
+        var doc = await WinCatalogReaderFixture.ReadAsync(plugin, stream, "wincatalog-malformed-rows.csv");
 
         Assert.Equal(3, doc.Summary.ImportedRecordsCount);
         Assert.Equal(1, doc.Summary.SkippedRecordsCount);
@@ -161,25 +123,17 @@ public sealed class WinCatalogCsvHierarchyTests
             + "\"Disk1\",\"Catalog\\Disk1\\file-c.txt\",\"file-c.txt\",\"\"\n";
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(csv));
 
-        var result = await plugin.ReadAsync(new FileFormatReadRequest
-        {
-            FormatId = "wincatalog-csv",
-            Source = stream,
-            FileName = "blank-locations.csv"
-        });
+        var doc = await WinCatalogReaderFixture.ReadAsync(plugin, stream, "blank-locations.csv");
 
-        Assert.True(result.Success, result.Error);
-        var doc = Assert.IsType<WinCatalogCsvReportDocument>(result.Payload);
-
-        var kept = doc.Rows.Single(r => string.Equals(r["name"]?.ToString(), "file-a.txt", StringComparison.Ordinal));
-        var keptProps = Assert.IsAssignableFrom<Dictionary<string, object?>>(kept["properties"]);
+        var kept = doc.Rows.Single(r => string.Equals(r.Name, "file-a.txt", StringComparison.Ordinal));
+        var keptProps = kept.Properties;
         Assert.Equal("Attic", keptProps["PhysicalLocation"]);
 
         Assert.Contains("Row 3: blank Physical Location value was ignored.", doc.Summary.SkippedReasons);
         Assert.Contains("Row 4: blank Physical Location value was ignored.", doc.Summary.SkippedReasons);
 
-        var blankCell = doc.Rows.Single(r => string.Equals(r["name"]?.ToString(), "file-b.txt", StringComparison.Ordinal));
-        var blankProps = Assert.IsAssignableFrom<Dictionary<string, object?>>(blankCell["properties"]);
+        var blankCell = doc.Rows.Single(r => string.Equals(r.Name, "file-b.txt", StringComparison.Ordinal));
+        var blankProps = blankCell.Properties;
         Assert.DoesNotContain("PhysicalLocation", blankProps.Keys);
     }
 }
