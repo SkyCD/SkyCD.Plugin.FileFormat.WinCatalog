@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using SkyCD.Plugin.FileFormat.WinCatalog.Import;
 using System;
 using System.Collections.Generic;
