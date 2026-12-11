@@ -42,7 +42,10 @@ public static class WinCatalogNativeReader
         string? Modified,
         string? Comment,
         string? Tags,
-        IReadOnlyDictionary<string, string> Extra);
+        IReadOnlyDictionary<string, string> Extra)
+    {
+        public string? FilePath { get; init; }
+    }
 
     public static async Task<Snapshot> ReadAsync(
         Stream source,
@@ -238,9 +241,10 @@ public static class WinCatalogNativeReader
             return;
         }
 
-        var pathCol = PickColumn(columns, "fullpath", "full_path", "path", "catalogpath", "catalog_path", "filepath", "file_path");
+        var pathCol = PickColumn(columns, "fullpath", "full_path", "path", "catalogpath", "catalog_path");
+        var filePathCol = PickColumn(columns, "filepath", "file_path");
         var parentCol = PickColumn(columns, "parent", "parentpath", "parent_path", "parent_id", "folder");
-        if (pathCol is null && parentCol is null)
+        if (pathCol is null && filePathCol is null && parentCol is null)
         {
             diagnostics.Add($"Table '{table.Name}' has no path column; skipped.");
             return;
@@ -253,7 +257,7 @@ public static class WinCatalogNativeReader
         var tagsCol = PickColumn(columns, "tags", "keywords", "labels");
 
         var select = new List<string> { QuoteIdentifier(nameCol) };
-        foreach (var col in new[] { pathCol, parentCol, kindCol, sizeCol, createdCol, modifiedCol, commentCol, tagsCol })
+        foreach (var col in new[] { pathCol, filePathCol, parentCol, kindCol, sizeCol, createdCol, modifiedCol, commentCol, tagsCol })
         {
             if (col is not null && !select.Contains(QuoteIdentifier(col), StringComparer.Ordinal))
             {
@@ -344,7 +348,10 @@ public static class WinCatalogNativeReader
             records.Add(new GenericRecord(
                 table.Name, name, Get(pathCol), Get(parentCol), kind, size,
                 Get(createdCol), Get(modifiedCol), Get(commentCol), Get(tagsCol),
-                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)));
+                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase))
+            {
+                FilePath = Get(filePathCol)
+            });
         }
     }
 

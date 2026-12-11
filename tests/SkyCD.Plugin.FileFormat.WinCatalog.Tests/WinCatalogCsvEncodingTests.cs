@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.IO;
 using System.Linq;
@@ -64,8 +65,8 @@ public sealed class WinCatalogCsvEncodingTests
             var file = Assert.Single(document.Rows, row => Equals(row.Name, "crème brûlée.txt"));
             Assert.Equal(folder.Id, file.ParentId);
             var properties = file.Properties;
-            Assert.Contains("Café Notes", properties["WinCatalogPath"]?.ToString());
-            Assert.Equal(name == "wincatalog-ansi-1252.csv" ? "Commentaire déjà vu — naïve" : "dessert\\n", properties["Comments"]);
+            Assert.Contains("Café Notes", properties["win_catalog_path"]?.ToString());
+            Assert.Equal(name == "wincatalog-ansi-1252.csv" ? "Commentaire déjà vu — naïve" : "dessert\\n", properties[KnownPropertyKeys.Comment]);
         }
     }
 
@@ -144,6 +145,6 @@ public sealed class WinCatalogCsvEncodingTests
         var document = await WinCatalogReaderFixture.ReadAsync(plugin, stream);
         var file = Assert.Single(document.Rows, row => Equals(row.Name, "file.txt"));
         var properties = file.Properties;
-        Assert.Equal(expectedComment, properties["Comments"]);
+        Assert.Equal(expectedComment, properties[KnownPropertyKeys.Comment]);
     }
 }

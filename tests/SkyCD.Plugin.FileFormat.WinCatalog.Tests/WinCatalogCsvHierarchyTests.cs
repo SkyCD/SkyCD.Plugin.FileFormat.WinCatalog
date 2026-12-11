@@ -47,9 +47,11 @@ public sealed class WinCatalogCsvHierarchyTests
         // Verify metadata preservation on a leaf node
         var samplePhoto = doc.Rows.Single(r => string.Equals(r.Name, "sample.jpg", StringComparison.Ordinal));
         var props = samplePhoto.Properties;
-        Assert.Equal("vacation,2026", props["Tags"]);
-        Assert.Equal("Summer photo", props["Comments"]);
-        Assert.Equal("5", props["Rating"]);
+        Assert.Equal("vacation,2026", props[KnownPropertyKeys.Tags]);
+        Assert.Equal("Summer photo", props[KnownPropertyKeys.Comment]);
+        Assert.Contains("Catalog", Assert.IsType<string>(props["win_catalog_path"]));
+        Assert.DoesNotContain(KnownPropertyKeys.FullName, props.Keys);
+        Assert.Equal("5", props[KnownPropertyKeys.Rating]);
         Assert.Equal("c4ca4238a0b923820dcc509a6f75849b", props["MD5"]);
         Assert.Equal("6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b", props["SHA256"]);
     }
@@ -83,6 +85,9 @@ public sealed class WinCatalogCsvHierarchyTests
 
         Assert.True(doc.Summary.IsPartialReport);
         Assert.Equal(4, doc.Summary.ImportedRecordsCount);
+        var networkFile = doc.Rows.Single(row => row.Name == "intro.ogg");
+        Assert.Equal(@"\\StorageServer\Public\Media\Music\intro.ogg", networkFile.Properties[KnownPropertyKeys.FullName]);
+        Assert.DoesNotContain("win_catalog_path", networkFile.Properties.Keys);
 
         // Verify intermediate folder nodes were synthesized
         var folderNodes = doc.Rows.Where(r => r.Kind == CatalogRecordKind.Folder).ToList();

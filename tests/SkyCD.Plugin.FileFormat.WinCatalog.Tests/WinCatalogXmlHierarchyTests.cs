@@ -42,8 +42,8 @@ public sealed class WinCatalogXmlHierarchyTests
         Assert.Null(disk1.ParentId);
         Assert.Equal(734003200L, disk1.Size);
         var disk1Properties = disk1.Properties;
-        Assert.Equal("ARCH1", disk1Properties["VolumeLabel"]);
-        Assert.Equal("Backup archive disk", disk1Properties["Comments"]);
+        Assert.Equal("ARCH1", disk1Properties[KnownPropertyKeys.VolumeLabel]);
+        Assert.Equal("Backup archive disk", disk1Properties[KnownPropertyKeys.Comment]);
 
         var documents = rows["folder:Archive Disk 1/Documents"];
         Assert.Equal(CatalogRecordKind.Folder, documents.Kind);
@@ -56,11 +56,11 @@ public sealed class WinCatalogXmlHierarchyTests
         Assert.Equal(CatalogRecordKind.File, readme.Kind);
         Assert.Equal(1024L, readme.Size);
         var readmeProperties = readme.Properties;
-        Assert.Equal("Documentation \"v1.0\", initial draft", readmeProperties["Comments"]);
-        Assert.Equal("docs", readmeProperties["Tags"]);
-        Assert.Equal("4", readmeProperties["Rating"]);
+        Assert.Equal("Documentation \"v1.0\", initial draft", readmeProperties[KnownPropertyKeys.Comment]);
+        Assert.Equal("docs", readmeProperties[KnownPropertyKeys.Tags]);
+        Assert.Equal("4", readmeProperties[KnownPropertyKeys.Rating]);
         Assert.Equal("d41d8cd98f00b204e9800998ecf8427e", readmeProperties["MD5"]);
-        Assert.Equal("2026-01-10 12:05:00", readmeProperties["DateModified"]);
+        Assert.Equal("2026-01-10 12:05:00", readmeProperties[KnownPropertyKeys.LastWriteTime]);
         Assert.Equal("2026", readmeProperties["WinCatalogSchemaVersion"]);
 
         var catalogDat = rows["file:Archive Disk 1/catalog.dat"];
@@ -70,7 +70,7 @@ public sealed class WinCatalogXmlHierarchyTests
         Assert.Equal(1572864L, sample.Size);
         var sampleProperties = sample.Properties;
         Assert.Equal("8A9B0C1D", sampleProperties["CRC32"]);
-        Assert.Equal("2026-01-15 08:00:00", rows["folder:Archive Disk 2/Photos"].Properties["DateCreated"]);
+        Assert.Equal("2026-01-15 08:00:00", rows["folder:Archive Disk 2/Photos"].Properties[KnownPropertyKeys.CreationTime]);
     }
 
     [Fact]
@@ -86,9 +86,9 @@ public sealed class WinCatalogXmlHierarchyTests
         var flac = rows["file:Музыка/Классика/Чайковский - Лебединое озеро.flac"];
         Assert.Equal(13107200L, flac.Size);
         var properties = flac.Properties;
-        Assert.Equal("2025-02-15 18:30:00", properties["DateModified"]);
-        Assert.Equal("Русская запись", properties["Comments"]);
-        Assert.Equal("классика", properties["Tags"]);
+        Assert.Equal("2025-02-15 18:30:00", properties[KnownPropertyKeys.LastWriteTime]);
+        Assert.Equal("Русская запись", properties[KnownPropertyKeys.Comment]);
+        Assert.Equal("классика", properties[KnownPropertyKeys.Tags]);
         Assert.Equal("2024", document.Summary.DetectedSchemaVersion);
     }
 
@@ -104,13 +104,13 @@ public sealed class WinCatalogXmlHierarchyTests
         var noMetadata = rows["file:Empty Disk/Empty Folder/no-metadata.txt"];
         Assert.Equal(0L, noMetadata.Size);
         var properties = noMetadata.Properties;
-        Assert.DoesNotContain("Comments", properties.Keys);
-        Assert.DoesNotContain("DateModified", properties.Keys);
+        Assert.DoesNotContain(KnownPropertyKeys.Comment, properties.Keys);
+        Assert.DoesNotContain(KnownPropertyKeys.LastWriteTime, properties.Keys);
 
         var withComment = rows["file:Empty Disk/Empty Folder/with-comment.txt"];
         Assert.Equal(512L, withComment.Size);
         var withCommentProperties = withComment.Properties;
-        Assert.Equal("Only a comment", withCommentProperties["Comments"]);
+        Assert.Equal("Only a comment", withCommentProperties[KnownPropertyKeys.Comment]);
     }
 
     [Fact]
@@ -130,9 +130,13 @@ public sealed class WinCatalogXmlHierarchyTests
         Assert.Equal(1024L, readme.Size);
         Assert.Equal(CatalogRecordKind.File, readme.Kind);
 
+        var sample = rows.Values.Single(row => row.Name == "sample.jpg");
+        Assert.Equal(@"D:\Photos\2026\sample.jpg", sample.Properties[KnownPropertyKeys.FullName]);
+        Assert.DoesNotContain(KnownPropertyKeys.FullName, readme.Properties.Keys);
+
         var manualIndex = rows.Values.Single(row => row.Name == "manual-index.txt");
         var manualProperties = manualIndex.Properties;
-        Assert.Equal("manuals", manualProperties["Tags"]);
+        Assert.Equal("manuals", manualProperties[KnownPropertyKeys.Tags]);
     }
 
     [Fact]
@@ -190,7 +194,7 @@ public sealed class WinCatalogXmlHierarchyTests
     private static void AssertNoFilesParentEntries(IEnumerable<CatalogRecord> rows)
     {
         var fileIds = rows.Where(row => row.Kind == CatalogRecordKind.File).Select(row => row.Id).ToHashSet();
-        Assert.DoesNotContain(rows, row => fileIds.Contains(row.ParentId));
+        Assert.DoesNotContain(rows, row => row.ParentId is { } parentId && fileIds.Contains(parentId));
     }
 
     [Fact]

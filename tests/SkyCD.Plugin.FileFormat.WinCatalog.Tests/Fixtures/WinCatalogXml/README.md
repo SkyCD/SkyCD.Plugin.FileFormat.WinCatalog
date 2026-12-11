@@ -46,5 +46,5 @@ These fixtures are synthetic, sanitized, redistributable report documents shaped
 ## Hierarchy & Media Recovery Rules
 1. **Nested exports**: media/folder/file elements reconstruct the tree directly; folder-less items are attached to a media root synthesized from their `Disk` field (or `WinCatalog Report`), which marks the report as partial.
 2. **Flat exports**: items with `Catalog Path`/`File Path` fields are delegated to the shared WinCatalog CSV hierarchy builder, which synthesizes missing folders the same way as CSV reports.
-3. **Provenance**: unmapped fields are recorded in the import summary; path fields are preserved as `WinCatalogPath`/`WinCatalogFilePath` properties and the detected schema version as `WinCatalogSchemaVersion`.
+3. **Provenance**. The import summary records unmapped fields. The virtual path uses `win_catalog_path`, the original file path uses `full_name`, and the detected schema version uses `WinCatalogSchemaVersion`.
 4. **Loss of Information**: thumbnails and icon binaries are not carried by WinCatalog XML reports and cannot be imported; only fields included in the export can be recovered. Missing exported entries are never interpreted as deletions.

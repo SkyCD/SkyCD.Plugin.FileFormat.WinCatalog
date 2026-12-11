@@ -1,3 +1,5 @@
+using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.Plugin.FileFormat.WinCatalog.Import;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -39,7 +41,7 @@ public static class WinCatalogNativeHierarchyBuilder
         {
             try
             {
-                var segments = SplitPath(record.FullPath) ?? SplitPath(record.ParentPath);
+                var segments = SplitPath(record.FullPath) ?? SplitPath(record.FilePath) ?? SplitPath(record.ParentPath);
                 var folderSegments = new List<string>();
                 string leafName = record.Name;
                 if (segments is { Count: > 0 })
@@ -65,27 +67,32 @@ public static class WinCatalogNativeHierarchyBuilder
                 var properties = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
                 if (!string.IsNullOrWhiteSpace(record.FullPath))
                 {
-                    properties["WinCatalogPath"] = record.FullPath;
+                    properties[WinCatalogProperties.CatalogPath] = record.FullPath;
+                }
+
+                if (!string.IsNullOrWhiteSpace(record.FilePath))
+                {
+                    properties[KnownPropertyKeys.FullName] = record.FilePath;
                 }
 
                 if (!string.IsNullOrWhiteSpace(record.Comment))
                 {
-                    properties["Comments"] = record.Comment;
+                    properties[KnownPropertyKeys.Comment] = record.Comment;
                 }
 
                 if (!string.IsNullOrWhiteSpace(record.Tags))
                 {
-                    properties["Tags"] = record.Tags;
+                    properties[KnownPropertyKeys.Tags] = record.Tags;
                 }
 
                 if (!string.IsNullOrWhiteSpace(record.Created))
                 {
-                    properties["DateCreated"] = record.Created;
+                    properties[KnownPropertyKeys.CreationTime] = record.Created;
                 }
 
                 if (!string.IsNullOrWhiteSpace(record.Modified))
                 {
-                    properties["DateModified"] = record.Modified;
+                    properties[KnownPropertyKeys.LastWriteTime] = record.Modified;
                 }
 
                 properties["WinCatalogTable"] = record.Table;
