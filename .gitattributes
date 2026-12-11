@@ -1,0 +1,4 @@
+# Preserve the original WinCatalog export bytes, including CRLF and binary comments.
+/tests/*/Fixtures/WinCatalogCsv/skycd-report.csv binary
+/tests/*/Fixtures/WinCatalogNative/skycd.w3cat binary
+/tests/*/Fixtures/WinCatalogXml/skycd-report.xml binary

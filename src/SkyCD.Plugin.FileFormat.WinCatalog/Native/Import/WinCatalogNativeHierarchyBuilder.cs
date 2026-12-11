@@ -18,6 +18,11 @@ public static class WinCatalogNativeHierarchyBuilder
     public static WinCatalogNativeReportDocument Build(
         WinCatalogNativeReader.Snapshot snapshot, string fileStem)
     {
+        if (snapshot.NativeRows is { } rows)
+        {
+            return new WinCatalogNativeReportDocument(rows.ToList(), CreateSummary(snapshot, rows.Count, rows.Count, []));
+        }
+
         var mediaName = string.IsNullOrWhiteSpace(fileStem) ? "WinCatalog" : fileStem.Trim();
         var nodesById = new Dictionary<string, CatalogRecord>(StringComparer.Ordinal);
         var skippedReasons = new List<string>();
@@ -109,8 +114,14 @@ public static class WinCatalogNativeHierarchyBuilder
             }
         }
 
-        var summary = new WinCatalogNativeImportSummary(
-            TotalRecordsRead: snapshot.Records.Count,
+        return new WinCatalogNativeReportDocument(nodesById.Values.ToList(),
+            CreateSummary(snapshot, snapshot.Records.Count, imported, skippedReasons));
+    }
+
+    private static WinCatalogNativeImportSummary CreateSummary(
+        WinCatalogNativeReader.Snapshot snapshot, int totalRecords, int imported, List<string> skippedReasons) =>
+        new(
+            TotalRecordsRead: totalRecords,
             ImportedRecordsCount: imported,
             SkippedRecordsCount: skippedReasons.Count,
             IsPartialReport: skippedReasons.Count > 0,
@@ -118,9 +129,6 @@ public static class WinCatalogNativeHierarchyBuilder
             UnsupportedFields: ["Thumbnails", "Icons", "SearchHistory", "CatalogSettings"],
             DetectedTables: snapshot.Tables.Select(t => t.Name).ToList(),
             DetectedSchema: snapshot.SchemaVersion ?? "unknown");
-
-        return new WinCatalogNativeReportDocument(nodesById.Values.ToList(), summary);
-    }
 
     private static string EnsureFolders(
         Dictionary<string, CatalogRecord> nodesById,

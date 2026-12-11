@@ -1,8 +1,8 @@
 # WinCatalog CSV report fixtures
 
-All fixtures except `wincatalog-real-export-2026-utf8.csv` are synthetic test data authored for this repository and distributed under its license. They are not evidence of vendor version or locale compatibility.
+The two genuine exports below accompany synthetic fixtures authored for this repository and distributed under its license.
 
-## Genuine export
+## Genuine exports
 
 `wincatalog-real-export-2026-utf8.csv` was captured using WinCatalog **2026.3.1.805**, English UI, on 2026-11-17. The contributor confirmed the version, UI language and permission to redistribute this sample under the repository license. The catalog contains purpose-created sample files, accented folder/file names and comments; it contains no bundled vendor catalog data or application code.
 
@@ -12,6 +12,8 @@ All fixtures except `wincatalog-real-export-2026-utf8.csv` are synthetic test da
 - `Catalog path` describes the containing catalog folder. Folder rows use `File folder` and supply the folder name separately.
 - Newlines in exported comments appear as literal `\n`; the importer preserves that text.
 - CSV is a report interchange format, not proof of native catalog or CSV input support in WinCatalog.
+
+`skycd-report.csv` is the five-column report with raw scanned file content in quoted comments. See the [capture notes](../WinCatalogNative/README.md) for provenance and checksums.
 
 ## Synthetic fixtures
 

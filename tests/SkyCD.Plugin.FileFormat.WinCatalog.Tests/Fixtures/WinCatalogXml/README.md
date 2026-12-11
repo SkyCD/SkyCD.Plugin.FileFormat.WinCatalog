@@ -1,6 +1,10 @@
 # WinCatalog XML Report Fixtures
 
-These fixtures are synthetic, sanitized, redistributable report documents shaped after the **XML report** export route of **WinCatalog** (`Catalog -> Reports -> XML Report`, a WinCatalog **Professional** feature; see the [official export documentation](https://www.wincatalog.com/help/2026/generating-reports-printing-and-exporting-data/)). The official documentation establishes the export route, not a complete parser specification, so the parser is content-vocabulary based: it recognizes WinCatalog reports by their element/attribute vocabulary (media, folder, file items; name/path/size/date/comment/tag/rating/hash fields; `{@slash}` escape tokens) rather than by an exact vendor-published schema.
+The synthetic fixtures below are sanitized, redistributable report documents shaped after the **XML report** export route of **WinCatalog** (`Catalog -> Reports -> XML Report`, a WinCatalog **Professional** feature; see the [official export documentation](https://www.wincatalog.com/help/2026/generating-reports-printing-and-exporting-data/)). The official documentation establishes the export route, not a complete parser specification, so the parser is content-vocabulary based: it recognizes WinCatalog reports by their element/attribute vocabulary (media, folder, file items; name/path/size/date/comment/tag/rating/hash fields; `{@slash}` escape tokens) rather than by an exact vendor-published schema.
+
+## Genuine export
+
+`skycd-report.xml` is an original WinCatalog 2026 report with 5,030 entries. It includes the mislabeled encoding declaration, both CDATA and entity escaping, and raw scanned file content in comments. See the [capture notes](../WinCatalogNative/README.md) for provenance and checksums.
 
 ## Export Configuration & Profiles
 
