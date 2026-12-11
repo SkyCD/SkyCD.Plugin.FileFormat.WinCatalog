@@ -149,4 +149,19 @@ public sealed class WinCatalogCsvHierarchyTests
         var blankProps = blankCell.Properties;
         Assert.DoesNotContain(KnownPropertyKeys.ItemLocation, blankProps.Keys);
     }
+    [Fact]
+    public async Task ReadAsync_MediaDisplayDurationDoesNotBecomePartOfFileName()
+    {
+        const string csv = "Name,Type,Size,File path\n"
+            + "\"song.mp3 (0:00)\",\"MP3 File\",\"1 KB\",\"C:\\Music\\song.mp3\"\n"
+            + "\"song (live).mp3 (2:03)\",\"MP3 File\",\"2 KB\",\"C:\\Music\\song (live).mp3\"\n"
+            + "\"song.mp3 (live)\",\"MP3 File\",\"1 KB\",\"C:\\Music\\song.mp3\"\n";
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(csv));
+        var doc = await WinCatalogReaderFixture.ReadAsync(plugin, stream, "report.csv");
+        var files = doc.Rows.Where(row => row.Kind == CatalogRecordKind.File).ToArray();
+        Assert.Contains(files, row => row.Name == "song.mp3");
+        Assert.Contains(files, row => row.Name == "song (live).mp3");
+        Assert.Contains(files, row => row.Name == "song.mp3 (live)");
+        Assert.Equal("folder:C:/Music", Assert.Single(files, row => row.Name == "song.mp3").ParentId);
+    }
 }

@@ -142,9 +142,16 @@ public static class WinCatalogHierarchyBuilder
             ? ReadCatalogPath(catalogPath, disk)
             : ReadFilePath(filePath!, disk);
         var isFolder = IsFolderType(Read(WinCatalogColumn.Type));
-        var leafName = ResolveLeafName(segments,
-            (Read(WinCatalogColumn.Filename) ?? Read(WinCatalogColumn.Name))?.Trim(),
-            isFolder ? mediaName : $"Item_{rowIndex}");
+        var preferredName = (Read(WinCatalogColumn.Filename) ?? Read(WinCatalogColumn.Name))?.Trim();
+        if (catalogPath is null && !isFolder && segments.Count > 0 && preferredName is not null &&
+            preferredName.StartsWith(segments[^1] + " (", StringComparison.OrdinalIgnoreCase) &&
+            Regex.IsMatch(preferredName[segments[^1].Length..], @"^ \(\d+:\d{2}(?::\d{2})?\)$", RegexOptions.CultureInvariant))
+        {
+            // WinCatalog decorates media display names with duration; the full file path has the real name.
+            preferredName = segments[^1];
+        }
+
+        var leafName = ResolveLeafName(segments, preferredName, isFolder ? mediaName : $"Item_{rowIndex}");
 
         var mediaId = EnsureMedia(nodesById, mediaName, Read(WinCatalogColumn.VolumeLabel),
             Read(WinCatalogColumn.PhysicalLocation));
