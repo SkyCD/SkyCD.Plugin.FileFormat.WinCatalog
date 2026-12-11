@@ -1,0 +1,32 @@
+exceptions:
+  sky_cd:
+    plugin:
+      file_format:
+        win_catalog:
+          csv:
+            exceptions:
+              win_catalog_missing_path_column_exception: "The report needs a Catalog Path or File Path column to reconstruct its hierarchy."
+              win_catalog_empty_report_exception: "The WinCatalog CSV report contains no records to import."
+              win_catalog_row_path_missing_exception: "A report row has no Catalog Path or File Path value."
+              win_catalog_unsupported_encoding_exception: "Could not determine the CSV report encoding. Save it as UTF-8 and import it again."
+              win_catalog_unrecognized_header_exception: "The WinCatalog CSV report header could not be recognized."
+              win_catalog_blank_header_exception: "The WinCatalog CSV report header is blank."
+              win_catalog_missing_header_exception: "The WinCatalog CSV report has no header row."
+          xml:
+            exceptions:
+              win_catalog_xml_unsupported_schema_exception: "This XML report schema is unsupported. Export a report using WinCatalog 2019 or later."
+              win_catalog_xml_item_limit_exception: "The WinCatalog XML report exceeds the supported item count."
+              win_catalog_xml_parse_exception: "Could not parse the WinCatalog XML report."
+              win_catalog_xml_root_exception: "The file does not contain a recognizable WinCatalog XML report."
+              win_catalog_xml_empty_report_exception: "The WinCatalog XML report has no disk, folder, or file items to import."
+              win_catalog_xml_depth_limit_exception: "The WinCatalog XML report exceeds the supported hierarchy depth."
+          native:
+            exceptions:
+              win_catalog_native_catalog_tables_missing_exception: "The database is missing WinCatalog catalog tables."
+              win_catalog_native_read_exception: "SQLite could not read the WinCatalog catalog."
+              win_catalog_native_no_tables_exception: "The WinCatalog database contains no tables."
+              win_catalog_native_unsupported_version_exception: "This WinCatalog catalog version is unsupported."
+              win_catalog_native_row_limit_exception: "The WinCatalog catalog exceeds the supported row count."
+              win_catalog_native_empty_catalog_exception: "The WinCatalog catalog has no entries to import."
+              win_catalog_native_signature_mismatch_exception: "The file is not a native WinCatalog catalog database."
+              win_catalog_native_legacy_profile_exception: "Convert the legacy profile to .w3cat in WinCatalog or export a CSV or XML report, then import it again."
