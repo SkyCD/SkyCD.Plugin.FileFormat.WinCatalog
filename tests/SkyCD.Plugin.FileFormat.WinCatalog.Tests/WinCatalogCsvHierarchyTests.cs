@@ -160,7 +160,7 @@ public sealed class WinCatalogCsvHierarchyTests
         var doc = await WinCatalogReaderFixture.ReadAsync(plugin, stream, "report.csv");
         var files = doc.Rows.Where(row => row.Kind == CatalogRecordKind.File).ToArray();
         Assert.Contains(files, row => row.Name == "song.mp3");
-        Assert.Contains(files, row => row.Name == "song (live).mp3");
+        Assert.Equal(123d, Assert.Single(files, row => row.Name == "song (live).mp3").Properties[KnownPropertyKeys.Duration]);
         Assert.Contains(files, row => row.Name == "song.mp3 (live)");
         Assert.Equal("folder:C:/Music", Assert.Single(files, row => row.Name == "song.mp3").ParentId);
     }
