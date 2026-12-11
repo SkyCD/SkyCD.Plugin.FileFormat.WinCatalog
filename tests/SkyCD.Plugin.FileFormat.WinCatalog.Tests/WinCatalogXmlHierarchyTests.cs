@@ -127,6 +127,9 @@ public sealed class WinCatalogXmlHierarchyTests
         Assert.Contains("media:Archive Disk 2", rows.Keys);
 
         var readme = rows.Values.Single(row => row.Name == "readme.txt");
+        var documents = rows["folder:Archive Disk 1/Documents"];
+        Assert.Equal("media:Archive Disk 1", documents.ParentId);
+        Assert.Equal(documents.Id, readme.ParentId);
         Assert.Equal(1024L, readme.Size);
         Assert.Equal(CatalogRecordKind.File, readme.Kind);
 

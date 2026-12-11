@@ -44,6 +44,13 @@ public sealed class WinCatalogCsvHierarchyTests
         var parentIds = readmeNodes.Select(r => r.ParentId).Distinct().ToList();
         Assert.Equal(3, parentIds.Count);
 
+        var media = Assert.Single(mediaNodes, node => node.Name == "Archive Disk 1");
+        var documents = Assert.Single(doc.Rows, node => node.Name == "Documents");
+        var manuals = Assert.Single(doc.Rows, node => node.Name == "Manuals");
+        Assert.Equal(media.Id, documents.ParentId);
+        Assert.Equal(documents.Id, manuals.ParentId);
+        Assert.DoesNotContain(doc.Rows, node => node.Kind == CatalogRecordKind.Folder && node.Name == media.Name);
+
         // Verify metadata preservation on a leaf node
         var samplePhoto = doc.Rows.Single(r => string.Equals(r.Name, "sample.jpg", StringComparison.Ordinal));
         var props = samplePhoto.Properties;

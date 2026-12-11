@@ -170,7 +170,18 @@ public static class WinCatalogHierarchyBuilder
             segments.RemoveAt(0);
         }
 
-        return (disk?.Trim() ?? RemoveMediaName(segments), segments);
+        if (disk is null)
+        {
+            return (RemoveMediaName(segments), segments);
+        }
+
+        var mediaName = disk.Trim();
+        if (segments.Count > 0 && segments[0].Equals(mediaName, StringComparison.OrdinalIgnoreCase))
+        {
+            segments.RemoveAt(0);
+        }
+
+        return (mediaName, segments);
     }
 
     private static (string MediaName, List<string> Segments) ReadFilePath(string filePath, string? disk)
