@@ -1,3 +1,5 @@
+using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Capabilities.Catalog;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -8,6 +10,7 @@ using SkyCD.Plugin.FileFormat.WinCatalog.Csv.Import;
 using SkyCD.Plugin.FileFormat.WinCatalog.Csv.Models;
 using SkyCD.Plugin.FileFormat.WinCatalog.Xml.Models;
 using SkyCD.Plugin.FileFormat.WinCatalog.Models;
+using SkyCD.Plugin.FileFormat.WinCatalog.Import;
 
 namespace SkyCD.Plugin.FileFormat.WinCatalog.Xml.Import;
 
@@ -239,17 +242,17 @@ public static class WinCatalogXmlHierarchyBuilder
         var properties = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
         if (item.Fields.TryGetValue(WinCatalogColumn.VolumeLabel, out var volumeLabel) && !string.IsNullOrWhiteSpace(volumeLabel))
         {
-            properties["VolumeLabel"] = volumeLabel;
+            properties[KnownPropertyKeys.VolumeLabel] = volumeLabel;
         }
 
         if (item.Fields.TryGetValue(WinCatalogColumn.PhysicalLocation, out var location) && !string.IsNullOrWhiteSpace(location))
         {
-            properties["PhysicalLocation"] = location;
+            properties[KnownPropertyKeys.ItemLocation] = new ItemLocation { Name = location };
         }
 
         if (item.Fields.TryGetValue(WinCatalogColumn.Comments, out var comments) && !string.IsNullOrWhiteSpace(comments))
         {
-            properties["Comments"] = comments;
+            properties[KnownPropertyKeys.Comment] = comments;
         }
 
         AddSchemaVersionProperty(properties, parseResult);
@@ -288,76 +291,11 @@ public static class WinCatalogXmlHierarchyBuilder
 
     private static Dictionary<string, object?> BuildProperties(WinCatalogXmlItem item, WinCatalogXmlParseResult parseResult)
     {
-        var props = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
-
-        if (item.Fields.TryGetValue(WinCatalogColumn.CatalogPath, out var catalogPath) && !string.IsNullOrWhiteSpace(catalogPath))
-        {
-            props["WinCatalogPath"] = catalogPath;
-        }
-
-        if (item.Fields.TryGetValue(WinCatalogColumn.FilePath, out var filePath) && !string.IsNullOrWhiteSpace(filePath))
-        {
-            props["WinCatalogFilePath"] = filePath;
-        }
-
-        if (item.Fields.TryGetValue(WinCatalogColumn.Created, out var createdText) && !string.IsNullOrWhiteSpace(createdText))
-        {
-            props["DateCreated"] = WinCatalogHierarchyBuilder.NormalizeDate(createdText);
-        }
-
-        if (item.Fields.TryGetValue(WinCatalogColumn.Modified, out var modifiedText) && !string.IsNullOrWhiteSpace(modifiedText))
-        {
-            props["DateModified"] = WinCatalogHierarchyBuilder.NormalizeDate(modifiedText);
-        }
-
-        if (item.Fields.TryGetValue(WinCatalogColumn.Comments, out var comments) && !string.IsNullOrWhiteSpace(comments))
-        {
-            props["Comments"] = comments;
-        }
-
-        if (item.Fields.TryGetValue(WinCatalogColumn.Tags, out var tags) && !string.IsNullOrWhiteSpace(tags))
-        {
-            props["Tags"] = tags;
-        }
-
-        if (item.Fields.TryGetValue(WinCatalogColumn.Rating, out var rating) && !string.IsNullOrWhiteSpace(rating))
-        {
-            props["Rating"] = rating;
-        }
-
-        if (item.Fields.TryGetValue(WinCatalogColumn.MD5, out var md5) && !string.IsNullOrWhiteSpace(md5))
-        {
-            props["MD5"] = md5;
-        }
-
-        if (item.Fields.TryGetValue(WinCatalogColumn.SHA256, out var sha256) && !string.IsNullOrWhiteSpace(sha256))
-        {
-            props["SHA256"] = sha256;
-        }
-
-        if (item.Fields.TryGetValue(WinCatalogColumn.Blake2, out var blake2) && !string.IsNullOrWhiteSpace(blake2))
-        {
-            props["Blake2"] = blake2;
-        }
-
-        if (item.Fields.TryGetValue(WinCatalogColumn.CRC32, out var crc32) && !string.IsNullOrWhiteSpace(crc32))
-        {
-            props["CRC32"] = crc32;
-        }
-
-        if (item.Fields.TryGetValue(WinCatalogColumn.PhysicalLocation, out var location) && !string.IsNullOrWhiteSpace(location))
-        {
-            props["PhysicalLocation"] = location;
-        }
-
-        if (item.Fields.TryGetValue(WinCatalogColumn.VolumeLabel, out var volumeLabel) && !string.IsNullOrWhiteSpace(volumeLabel))
-        {
-            props["VolumeLabel"] = volumeLabel;
-        }
+        var props = WinCatalogProperties.Build(item.Fields.GetValueOrDefault);
 
         if (!string.IsNullOrWhiteSpace(item.IconValue))
         {
-            props["Icon"] = item.IconValue;
+            props[KnownPropertyKeys.Icon] = item.IconValue;
         }
 
         AddSchemaVersionProperty(props, parseResult);

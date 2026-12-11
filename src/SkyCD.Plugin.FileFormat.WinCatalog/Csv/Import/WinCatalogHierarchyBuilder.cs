@@ -1,12 +1,14 @@
+using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Capabilities.Catalog;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using SkyCD.Plugin.FileFormat.WinCatalog.Csv.Exceptions;
 using SkyCD.Plugin.FileFormat.WinCatalog.Csv.Models;
 using SkyCD.Plugin.FileFormat.WinCatalog.Models;
+using SkyCD.Plugin.FileFormat.WinCatalog.Import;
 
 namespace SkyCD.Plugin.FileFormat.WinCatalog.Csv.Import;
 
@@ -65,7 +67,6 @@ public static class WinCatalogHierarchyBuilder
         var importedRecordsCount = 0;
 
         var nodesById = new Dictionary<string, Dictionary<string, object?>>(StringComparer.Ordinal);
-        var explicitFolderPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var synthesizedFolderPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         for (var rowIndex = 1; rowIndex < rawRows.Count; rowIndex++)
@@ -83,7 +84,6 @@ public static class WinCatalogHierarchyBuilder
                     rowIndex,
                     columnMap,
                     nodesById,
-                    explicitFolderPaths,
                     synthesizedFolderPaths,
                     skippedReasons);
 
@@ -119,310 +119,175 @@ public static class WinCatalogHierarchyBuilder
         int rowIndex,
         Dictionary<WinCatalogColumn, int> columnMap,
         Dictionary<string, Dictionary<string, object?>> nodesById,
-        HashSet<string> explicitFolderPaths,
         HashSet<string> synthesizedFolderPaths,
         List<string> skippedReasons)
     {
-        var catalogPath = GetValue(row, columnMap, WinCatalogColumn.CatalogPath);
-        var filePath = GetValue(row, columnMap, WinCatalogColumn.FilePath);
-        var name = GetValue(row, columnMap, WinCatalogColumn.Name);
-        var filename = GetValue(row, columnMap, WinCatalogColumn.Filename);
-        var disk = GetValue(row, columnMap, WinCatalogColumn.Disk);
-        var volumeLabel = GetValue(row, columnMap, WinCatalogColumn.VolumeLabel);
-        var sizeText = GetValue(row, columnMap, WinCatalogColumn.Size);
-        var typeText = GetValue(row, columnMap, WinCatalogColumn.Type);
-        var createdText = GetValue(row, columnMap, WinCatalogColumn.Created);
-        var modifiedText = GetValue(row, columnMap, WinCatalogColumn.Modified);
-        var comments = GetValue(row, columnMap, WinCatalogColumn.Comments);
-        var tags = GetValue(row, columnMap, WinCatalogColumn.Tags);
-        var rating = GetValue(row, columnMap, WinCatalogColumn.Rating);
-        var md5 = GetValue(row, columnMap, WinCatalogColumn.MD5);
-        var sha256 = GetValue(row, columnMap, WinCatalogColumn.SHA256);
-        var blake2 = GetValue(row, columnMap, WinCatalogColumn.Blake2);
-        var crc32 = GetValue(row, columnMap, WinCatalogColumn.CRC32);
-        var location = GetValue(row, columnMap, WinCatalogColumn.PhysicalLocation);
+        string? Read(WinCatalogColumn column) => GetValue(row, columnMap, column);
 
-        if (string.IsNullOrWhiteSpace(catalogPath) && string.IsNullOrWhiteSpace(filePath))
+        var catalogPath = Read(WinCatalogColumn.CatalogPath);
+        var filePath = Read(WinCatalogColumn.FilePath);
+        if (catalogPath is null && filePath is null)
         {
             throw new InvalidOperationException("Row does not specify Catalog Path or File Path.");
         }
 
         if (columnMap.TryGetValue(WinCatalogColumn.PhysicalLocation, out var locationIndex) &&
-            locationIndex < row.Count &&
-            string.IsNullOrWhiteSpace(row[locationIndex]))
+            locationIndex < row.Count && Read(WinCatalogColumn.PhysicalLocation) is null)
         {
             skippedReasons.Add($"Row {rowIndex + 1}: blank Physical Location value was ignored.");
         }
 
-        // Determine media name and relative path parts
-        string mediaName;
-        List<string> folderSegments;
-        string leafName;
-        var isExplicitFolder = IsFolderType(typeText);
+        var disk = Read(WinCatalogColumn.Disk);
+        var (mediaName, segments) = catalogPath is not null
+            ? ReadCatalogPath(catalogPath, disk)
+            : ReadFilePath(filePath!, disk);
+        var isFolder = IsFolderType(Read(WinCatalogColumn.Type));
+        var leafName = ResolveLeafName(segments,
+            (Read(WinCatalogColumn.Filename) ?? Read(WinCatalogColumn.Name))?.Trim(),
+            isFolder ? mediaName : $"Item_{rowIndex}");
 
-        if (!string.IsNullOrWhiteSpace(catalogPath))
+        var mediaId = EnsureMedia(nodesById, mediaName, Read(WinCatalogColumn.VolumeLabel),
+            Read(WinCatalogColumn.PhysicalLocation));
+        var (parentId, parentPath) = EnsureFolders(nodesById, synthesizedFolderPaths, mediaId, mediaName, segments);
+        var path = $"{parentPath}/{leafName}";
+        var kind = isFolder ? "folder" : "file";
+        if (isFolder)
         {
-            var unescapedPath = UnescapeWinCatalogTokens(catalogPath);
-            var parts = unescapedPath.Split(['\\', '/'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .ToList();
-
-            if (parts.Count > 0 && (parts[0].Equals("Catalog", StringComparison.OrdinalIgnoreCase) ||
-                                    parts[0].Equals("Katalog", StringComparison.OrdinalIgnoreCase)))
-            {
-                parts.RemoveAt(0);
-            }
-
-            if (!string.IsNullOrWhiteSpace(disk))
-            {
-                mediaName = disk.Trim();
-            }
-            else if (parts.Count > 0)
-            {
-                mediaName = parts[0];
-                parts.RemoveAt(0);
-            }
-            else
-            {
-                mediaName = "Media";
-            }
-
-            // Determine leaf name vs folder segments
-            var preferredName = !string.IsNullOrWhiteSpace(filename) ? filename.Trim() : name?.Trim();
-            if (isExplicitFolder)
-            {
-                // Vendor reports put the containing catalog folder in Catalog path.
-                if (!string.IsNullOrWhiteSpace(preferredName) &&
-                    (parts.Count == 0 || !parts[^1].Equals(preferredName, StringComparison.OrdinalIgnoreCase)))
-                {
-                    parts.Add(preferredName);
-                }
-
-                folderSegments = parts;
-                leafName = folderSegments.Count > 0 ? folderSegments[^1] : (preferredName ?? mediaName);
-                if (folderSegments.Count > 0)
-                {
-                    folderSegments.RemoveAt(folderSegments.Count - 1);
-                }
-            }
-            else
-            {
-                if (parts.Count > 0 && !string.IsNullOrWhiteSpace(preferredName) &&
-                    parts[^1].Equals(preferredName, StringComparison.OrdinalIgnoreCase))
-                {
-                    leafName = parts[^1];
-                    parts.RemoveAt(parts.Count - 1);
-                    folderSegments = parts;
-                }
-                else if (!string.IsNullOrWhiteSpace(preferredName))
-                {
-                    leafName = preferredName;
-                    folderSegments = parts;
-                }
-                else if (parts.Count > 0)
-                {
-                    leafName = parts[^1];
-                    parts.RemoveAt(parts.Count - 1);
-                    folderSegments = parts;
-                }
-                else
-                {
-                    leafName = $"Item_{rowIndex}";
-                    folderSegments = [];
-                }
-            }
-        }
-        else
-        {
-            // From FilePath
-            var normalized = filePath!.Replace('/', '\\').Trim();
-            var parts = normalized.Split('\\', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .ToList();
-
-            if (!string.IsNullOrWhiteSpace(disk))
-            {
-                mediaName = disk.Trim();
-            }
-            else if (normalized.StartsWith(@"\\", StringComparison.Ordinal) && parts.Count >= 2)
-            {
-                mediaName = $@"\\{parts[0]}\{parts[1]}";
-                parts.RemoveAt(0);
-                parts.RemoveAt(0);
-            }
-            else if (parts.Count > 0 && parts[0].Contains(':'))
-            {
-                mediaName = parts[0];
-                parts.RemoveAt(0);
-            }
-            else if (parts.Count > 0)
-            {
-                mediaName = parts[0];
-                parts.RemoveAt(0);
-            }
-            else
-            {
-                mediaName = "Media";
-            }
-
-            var preferredName = !string.IsNullOrWhiteSpace(filename) ? filename.Trim() : name?.Trim();
-            if (isExplicitFolder)
-            {
-                // Vendor reports put the containing catalog folder in Catalog path.
-                if (!string.IsNullOrWhiteSpace(preferredName) &&
-                    (parts.Count == 0 || !parts[^1].Equals(preferredName, StringComparison.OrdinalIgnoreCase)))
-                {
-                    parts.Add(preferredName);
-                }
-
-                folderSegments = parts;
-                leafName = folderSegments.Count > 0 ? folderSegments[^1] : (preferredName ?? mediaName);
-                if (folderSegments.Count > 0)
-                {
-                    folderSegments.RemoveAt(folderSegments.Count - 1);
-                }
-            }
-            else
-            {
-                if (parts.Count > 0 && !string.IsNullOrWhiteSpace(preferredName) &&
-                    parts[^1].Equals(preferredName, StringComparison.OrdinalIgnoreCase))
-                {
-                    leafName = parts[^1];
-                    parts.RemoveAt(parts.Count - 1);
-                    folderSegments = parts;
-                }
-                else if (!string.IsNullOrWhiteSpace(preferredName))
-                {
-                    leafName = preferredName;
-                    folderSegments = parts;
-                }
-                else if (parts.Count > 0)
-                {
-                    leafName = parts[^1];
-                    parts.RemoveAt(parts.Count - 1);
-                    folderSegments = parts;
-                }
-                else
-                {
-                    leafName = $"Item_{rowIndex}";
-                    folderSegments = [];
-                }
-            }
+            synthesizedFolderPaths.Remove(path);
         }
 
-        // 1. Ensure Media Root exists
-        var mediaId = $"media:{mediaName}";
-        if (!nodesById.ContainsKey(mediaId))
-        {
-            var mediaProps = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
-            if (!string.IsNullOrWhiteSpace(volumeLabel)) mediaProps["VolumeLabel"] = volumeLabel;
-            if (!string.IsNullOrWhiteSpace(location)) mediaProps["PhysicalLocation"] = location;
-
-            nodesById[mediaId] = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["nodeId"] = mediaId,
-                ["parentId"] = null,
-                ["kind"] = "media",
-                ["name"] = mediaName,
-                ["sizeBytes"] = "0",
-                ["properties"] = mediaProps
-            };
-        }
-
-        // 2. Ensure intermediate folders exist
-        var currentParentId = mediaId;
-        var currentPath = mediaName;
-        for (var i = 0; i < folderSegments.Count; i++)
-        {
-            var folderName = folderSegments[i];
-            currentPath = $"{currentPath}/{folderName}";
-            var folderId = $"folder:{currentPath}";
-
-            if (!nodesById.ContainsKey(folderId))
-            {
-                synthesizedFolderPaths.Add(currentPath);
-                nodesById[folderId] = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
-                {
-                    ["nodeId"] = folderId,
-                    ["parentId"] = currentParentId,
-                    ["kind"] = "folder",
-                    ["name"] = folderName,
-                    ["sizeBytes"] = "0",
-                    ["properties"] = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
-                };
-            }
-
-            currentParentId = folderId;
-        }
-
-        // 3. Create or update the target node
-        if (isExplicitFolder)
-        {
-            var folderPath = $"{currentPath}/{leafName}";
-            var folderId = $"folder:{folderPath}";
-            explicitFolderPaths.Add(folderPath);
-            synthesizedFolderPaths.Remove(folderPath);
-
-            var folderProperties = BuildProperties(catalogPath, filePath, createdText, modifiedText, comments, tags, rating, md5, sha256, blake2, crc32, location, volumeLabel);
-
-            nodesById[folderId] = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["nodeId"] = folderId,
-                ["parentId"] = currentParentId,
-                ["kind"] = "folder",
-                ["name"] = leafName,
-                ["sizeBytes"] = ParseSize(sizeText).ToString(CultureInfo.InvariantCulture),
-                ["properties"] = folderProperties
-            };
-        }
-        else
-        {
-            var fileId = $"file:{currentPath}/{leafName}";
-            var fileProperties = BuildProperties(catalogPath, filePath, createdText, modifiedText, comments, tags, rating, md5, sha256, blake2, crc32, location, volumeLabel);
-
-            nodesById[fileId] = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["nodeId"] = fileId,
-                ["parentId"] = currentParentId,
-                ["kind"] = "file",
-                ["name"] = leafName,
-                ["sizeBytes"] = ParseSize(sizeText).ToString(CultureInfo.InvariantCulture),
-                ["properties"] = fileProperties
-            };
-        }
+        var nodeId = $"{kind}:{path}";
+        nodesById[nodeId] = CreateNode(nodeId, parentId, kind, leafName,
+            ParseSize(Read(WinCatalogColumn.Size)), WinCatalogProperties.Build(Read));
     }
 
-    private static Dictionary<string, object?> BuildProperties(
-        string? catalogPath,
-        string? filePath,
-        string? createdText,
-        string? modifiedText,
-        string? comments,
-        string? tags,
-        string? rating,
-        string? md5,
-        string? sha256,
-        string? blake2,
-        string? crc32,
-        string? location,
-        string? volumeLabel)
+    private static (string MediaName, List<string> Segments) ReadCatalogPath(string catalogPath, string? disk)
     {
-        var props = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+        var segments = SplitPath(UnescapeWinCatalogTokens(catalogPath));
+        if (segments.Count > 0 && (segments[0].Equals("Catalog", StringComparison.OrdinalIgnoreCase) ||
+                                   segments[0].Equals("Katalog", StringComparison.OrdinalIgnoreCase)))
+        {
+            segments.RemoveAt(0);
+        }
 
-        if (!string.IsNullOrWhiteSpace(catalogPath)) props["WinCatalogPath"] = catalogPath;
-        if (!string.IsNullOrWhiteSpace(filePath)) props["WinCatalogFilePath"] = filePath;
-        if (!string.IsNullOrWhiteSpace(createdText)) props["DateCreated"] = NormalizeDate(createdText);
-        if (!string.IsNullOrWhiteSpace(modifiedText)) props["DateModified"] = NormalizeDate(modifiedText);
-        if (!string.IsNullOrWhiteSpace(comments)) props["Comments"] = comments;
-        if (!string.IsNullOrWhiteSpace(tags)) props["Tags"] = tags;
-        if (!string.IsNullOrWhiteSpace(rating)) props["Rating"] = rating;
-        if (!string.IsNullOrWhiteSpace(md5)) props["MD5"] = md5;
-        if (!string.IsNullOrWhiteSpace(sha256)) props["SHA256"] = sha256;
-        if (!string.IsNullOrWhiteSpace(blake2)) props["Blake2"] = blake2;
-        if (!string.IsNullOrWhiteSpace(crc32)) props["CRC32"] = crc32;
-        if (!string.IsNullOrWhiteSpace(location)) props["PhysicalLocation"] = location;
-        if (!string.IsNullOrWhiteSpace(volumeLabel)) props["VolumeLabel"] = volumeLabel;
+        if (disk is null)
+        {
+            return (RemoveMediaName(segments), segments);
+        }
 
-        return props;
+        var mediaName = disk.Trim();
+        if (segments.Count > 0 && segments[0].Equals(mediaName, StringComparison.OrdinalIgnoreCase))
+        {
+            segments.RemoveAt(0);
+        }
+
+        return (mediaName, segments);
     }
+
+    private static (string MediaName, List<string> Segments) ReadFilePath(string filePath, string? disk)
+    {
+        var normalized = filePath.Replace('/', '\\').Trim();
+        var segments = SplitPath(normalized);
+        if (disk is null && normalized.StartsWith(@"\\", StringComparison.Ordinal) && segments.Count >= 2)
+        {
+            var share = $@"\\{segments[0]}\{segments[1]}";
+            segments.RemoveRange(0, 2);
+            return (share, segments);
+        }
+
+        return (disk?.Trim() ?? RemoveMediaName(segments), segments);
+    }
+
+    private static List<string> SplitPath(string path) =>
+        path.Split(['\\', '/'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+
+    private static string RemoveMediaName(List<string> segments)
+    {
+        if (segments.Count == 0)
+        {
+            return "Media";
+        }
+
+        var name = segments[0];
+        segments.RemoveAt(0);
+        return name;
+    }
+
+    private static string ResolveLeafName(List<string> segments, string? preferredName, string fallback)
+    {
+        if (preferredName is not null &&
+            (segments.Count == 0 || !segments[^1].Equals(preferredName, StringComparison.OrdinalIgnoreCase)))
+        {
+            return preferredName;
+        }
+
+        if (segments.Count == 0)
+        {
+            return fallback;
+        }
+
+        var leafName = segments[^1];
+        segments.RemoveAt(segments.Count - 1);
+        return leafName;
+    }
+
+    private static string EnsureMedia(Dictionary<string, Dictionary<string, object?>> nodesById,
+        string name, string? volumeLabel, string? location)
+    {
+        var id = $"media:{name}";
+        if (!nodesById.ContainsKey(id))
+        {
+            var properties = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+            if (volumeLabel is not null)
+            {
+                properties[KnownPropertyKeys.VolumeLabel] = volumeLabel;
+            }
+
+            if (location is not null)
+            {
+                properties[KnownPropertyKeys.ItemLocation] = new ItemLocation { Name = location };
+            }
+
+            nodesById[id] = CreateNode(id, null, "media", name, 0, properties);
+        }
+
+        return id;
+    }
+
+    private static (string ParentId, string ParentPath) EnsureFolders(
+        Dictionary<string, Dictionary<string, object?>> nodesById,
+        HashSet<string> synthesizedFolderPaths,
+        string parentId,
+        string parentPath,
+        List<string> segments)
+    {
+        foreach (var name in segments)
+        {
+            parentPath = $"{parentPath}/{name}";
+            var id = $"folder:{parentPath}";
+            if (!nodesById.ContainsKey(id))
+            {
+                synthesizedFolderPaths.Add(parentPath);
+                nodesById[id] = CreateNode(id, parentId, "folder", name, 0,
+                    new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase));
+            }
+
+            parentId = id;
+        }
+
+        return (parentId, parentPath);
+    }
+
+    private static Dictionary<string, object?> CreateNode(string id, string? parentId, string kind, string name,
+        long size, Dictionary<string, object?> properties) => new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["nodeId"] = id,
+            ["parentId"] = parentId,
+            ["kind"] = kind,
+            ["name"] = name,
+            ["sizeBytes"] = size.ToString(CultureInfo.InvariantCulture),
+            ["properties"] = properties
+        };
 
     public static long ParseSize(string? raw)
     {
@@ -477,23 +342,6 @@ public static class WinCatalogHierarchyBuilder
         // Clean integer formats: remove spaces, dots or commas used as thousand separators
         var digitsOnly = Regex.Replace(trimmed, @"[^\d]", string.Empty);
         return long.TryParse(digitsOnly, NumberStyles.Integer, CultureInfo.InvariantCulture, out var size) ? size : 0L;
-    }
-
-    public static string NormalizeDate(string raw)
-    {
-        var trimmed = raw.Trim();
-        if (DateTimeOffset.TryParse(trimmed, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dto))
-        {
-            return dto.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
-        }
-
-        // Try European format dd.MM.yyyy HH:mm:ss
-        if (DateTimeOffset.TryParse(trimmed, new CultureInfo("de-DE"), DateTimeStyles.None, out dto))
-        {
-            return dto.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
-        }
-
-        return trimmed;
     }
 
     public static string UnescapeWinCatalogTokens(string path)

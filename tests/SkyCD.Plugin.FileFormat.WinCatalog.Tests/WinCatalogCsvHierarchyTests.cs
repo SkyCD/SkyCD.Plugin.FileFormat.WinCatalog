@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -43,12 +44,21 @@ public sealed class WinCatalogCsvHierarchyTests
         var parentIds = readmeNodes.Select(r => r.ParentId).Distinct().ToList();
         Assert.Equal(3, parentIds.Count);
 
+        var media = Assert.Single(mediaNodes, node => node.Name == "Archive Disk 1");
+        var documents = Assert.Single(doc.Rows, node => node.Name == "Documents");
+        var manuals = Assert.Single(doc.Rows, node => node.Name == "Manuals");
+        Assert.Equal(media.Id, documents.ParentId);
+        Assert.Equal(documents.Id, manuals.ParentId);
+        Assert.DoesNotContain(doc.Rows, node => node.Kind == CatalogRecordKind.Folder && node.Name == media.Name);
+
         // Verify metadata preservation on a leaf node
         var samplePhoto = doc.Rows.Single(r => string.Equals(r.Name, "sample.jpg", StringComparison.Ordinal));
         var props = samplePhoto.Properties;
-        Assert.Equal("vacation,2026", props["Tags"]);
-        Assert.Equal("Summer photo", props["Comments"]);
-        Assert.Equal("5", props["Rating"]);
+        Assert.Equal("vacation,2026", props[KnownPropertyKeys.Tags]);
+        Assert.Equal("Summer photo", props[KnownPropertyKeys.Comment]);
+        Assert.Contains("Catalog", Assert.IsType<string>(props["win_catalog_path"]));
+        Assert.DoesNotContain(KnownPropertyKeys.FullName, props.Keys);
+        Assert.Equal("5", props[KnownPropertyKeys.Rating]);
         Assert.Equal("c4ca4238a0b923820dcc509a6f75849b", props["MD5"]);
         Assert.Equal("6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b", props["SHA256"]);
     }
@@ -82,6 +92,9 @@ public sealed class WinCatalogCsvHierarchyTests
 
         Assert.True(doc.Summary.IsPartialReport);
         Assert.Equal(4, doc.Summary.ImportedRecordsCount);
+        var networkFile = doc.Rows.Single(row => row.Name == "intro.ogg");
+        Assert.Equal(@"\\StorageServer\Public\Media\Music\intro.ogg", networkFile.Properties[KnownPropertyKeys.FullName]);
+        Assert.DoesNotContain("win_catalog_path", networkFile.Properties.Keys);
 
         // Verify intermediate folder nodes were synthesized
         var folderNodes = doc.Rows.Where(r => r.Kind == CatalogRecordKind.Folder).ToList();
@@ -127,13 +140,13 @@ public sealed class WinCatalogCsvHierarchyTests
 
         var kept = doc.Rows.Single(r => string.Equals(r.Name, "file-a.txt", StringComparison.Ordinal));
         var keptProps = kept.Properties;
-        Assert.Equal("Attic", keptProps["PhysicalLocation"]);
+        Assert.Equal("Attic", keptProps.GetItemLocation()?.Name);
 
         Assert.Contains("Row 3: blank Physical Location value was ignored.", doc.Summary.SkippedReasons);
         Assert.Contains("Row 4: blank Physical Location value was ignored.", doc.Summary.SkippedReasons);
 
         var blankCell = doc.Rows.Single(r => string.Equals(r.Name, "file-b.txt", StringComparison.Ordinal));
         var blankProps = blankCell.Properties;
-        Assert.DoesNotContain("PhysicalLocation", blankProps.Keys);
+        Assert.DoesNotContain(KnownPropertyKeys.ItemLocation, blankProps.Keys);
     }
 }

@@ -7,6 +7,7 @@ using SkyCD.Plugin.FileFormat.WinCatalog.Native;
 using SkyCD.Plugin.FileFormat.WinCatalog.Native.Models;
 using Xunit;
 using SkyCD.SDK.Capabilities.Catalog;
+using SkyCD.SDK.Capabilities.Properties;
 
 namespace SkyCD.Plugin.FileFormat.WinCatalog.Tests;
 
@@ -40,6 +41,26 @@ public sealed class WinCatalogNativeReaderTests
         Assert.Equal(4, document.Summary.ImportedRecordsCount);
         Assert.Contains("catalog_disks", document.Summary.DetectedTables);
         Assert.Contains("catalog_entries", document.Summary.DetectedTables);
+    }
+
+    [Fact]
+    public async Task ReadAsync_PublishesPhysicalPathAlongsideCatalogPath()
+    {
+        using var stream = WinCatalogNativeFixture.CreateCatalog(connection =>
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                ALTER TABLE catalog_entries ADD COLUMN file_path TEXT;
+                INSERT INTO catalog_entries (entry_name, full_path, file_path, entry_type, file_size)
+                  VALUES ('readme.txt', 'Archive Disk 1/Docs/readme.txt', 'D:\Archive\readme.txt', 'file', 1024);
+                """;
+            command.ExecuteNonQuery();
+        });
+
+        var document = await WinCatalogReaderFixture.ReadAsync(plugin, stream);
+        var record = Assert.Single(document.Rows, row => row.Name == "readme.txt");
+        Assert.Equal(@"D:\Archive\readme.txt", record.Properties[KnownPropertyKeys.FullName]);
+        Assert.Contains("readme.txt", Assert.IsType<string>(record.Properties["win_catalog_path"]));
     }
 
     [Fact]

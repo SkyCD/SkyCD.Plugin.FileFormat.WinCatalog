@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -28,8 +29,8 @@ public sealed class WinCatalogCsvParserTests
         var row = Assert.Single(document.Rows, entry => entry.Kind == CatalogRecordKind.File);
         Assert.Equal("Val1, with comma", row.Name);
         var properties = row.Properties;
-        Assert.Equal("Val2; with semi", properties["Tags"]);
-        Assert.Equal("Line 1\nLine 2\nLine 3", properties["Comments"]);
+        Assert.Equal("Val2; with semi", properties[KnownPropertyKeys.Tags]);
+        Assert.Equal("Line 1\nLine 2\nLine 3", properties[KnownPropertyKeys.Comment]);
     }
 
     [Fact]
@@ -44,7 +45,7 @@ public sealed class WinCatalogCsvParserTests
         var row = Assert.Single(document.Rows, entry => entry.Kind == CatalogRecordKind.File);
         Assert.Equal("file.txt", row.Name);
         var properties = row.Properties;
-        Assert.Equal("Author said \"Hello World\"", properties["Comments"]);
+        Assert.Equal("Author said \"Hello World\"", properties[KnownPropertyKeys.Comment]);
     }
 
     [Fact]
@@ -60,7 +61,7 @@ public sealed class WinCatalogCsvParserTests
         var row = Assert.Single(document.Rows, entry => entry.Kind == CatalogRecordKind.File);
         Assert.Equal("file,|name.txt", row.Name);
         var properties = row.Properties;
-        Assert.Equal("First line\nSecond line", properties["Comments"]);
+        Assert.Equal("First line\nSecond line", properties[KnownPropertyKeys.Comment]);
     }
 
     [Fact]
