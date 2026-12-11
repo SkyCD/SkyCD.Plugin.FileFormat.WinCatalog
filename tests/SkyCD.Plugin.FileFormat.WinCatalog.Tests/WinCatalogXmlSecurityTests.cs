@@ -34,7 +34,7 @@ public sealed class WinCatalogXmlSecurityTests
         xml.Append("</WinCatalog>");
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(xml.ToString()));
 
-        var exception = Assert.Throws<WinCatalogXmlMalformedDocumentException>(
+        var exception = Assert.Throws<WinCatalogXmlDepthLimitException>(
             () => WinCatalogXmlParser.Parse(stream, CancellationToken.None));
         Assert.Contains("maximum supported depth", exception.Message);
     }
@@ -52,7 +52,7 @@ public sealed class WinCatalogXmlSecurityTests
             "</WinCatalog>";
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(xml));
 
-        Assert.Throws<WinCatalogXmlMalformedDocumentException>(
+        Assert.Throws<WinCatalogXmlParseException>(
             () => WinCatalogXmlParser.Parse(stream, CancellationToken.None));
     }
 

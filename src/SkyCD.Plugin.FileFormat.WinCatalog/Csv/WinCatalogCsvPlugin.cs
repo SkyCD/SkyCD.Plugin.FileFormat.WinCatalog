@@ -161,7 +161,7 @@ public sealed class WinCatalogCsvPlugin : IFileReader, IContentAwareFileFormatCa
 
         if (rows.Count == 0)
         {
-            throw new WinCatalogCorruptHeaderException();
+            throw new WinCatalogUnrecognizedHeaderException();
         }
 
         var document = WinCatalogHierarchyBuilder.Build(rows, csv.Separator, encoding.DisplayName);

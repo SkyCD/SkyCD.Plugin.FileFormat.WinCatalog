@@ -27,13 +27,13 @@ public static class WinCatalogHierarchyBuilder
     {
         if (rawRows.Count == 0)
         {
-            throw new WinCatalogCorruptHeaderException();
+            throw new WinCatalogMissingHeaderException();
         }
 
         var headerRow = rawRows[0];
         if (headerRow.Count == 0 || headerRow.All(string.IsNullOrWhiteSpace))
         {
-            throw new WinCatalogCorruptHeaderException();
+            throw new WinCatalogBlankHeaderException();
         }
 
         // Map column indices
@@ -128,7 +128,7 @@ public static class WinCatalogHierarchyBuilder
         var filePath = Read(WinCatalogColumn.FilePath);
         if (catalogPath is null && filePath is null)
         {
-            throw new InvalidOperationException("Row does not specify Catalog Path or File Path.");
+            throw new WinCatalogRowPathMissingException();
         }
 
         if (columnMap.TryGetValue(WinCatalogColumn.PhysicalLocation, out var locationIndex) &&

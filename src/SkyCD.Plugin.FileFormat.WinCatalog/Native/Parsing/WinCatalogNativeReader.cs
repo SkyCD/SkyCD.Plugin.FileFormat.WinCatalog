@@ -88,7 +88,7 @@ public static class WinCatalogNativeReader
             var tables = await ReadTablesAsync(connection, cancellationToken);
             if (tables.Count == 0)
             {
-                throw new WinCatalogNativeCorruptException();
+                throw new WinCatalogNativeNoTablesException();
             }
 
             var candidateTables = tables
@@ -96,8 +96,7 @@ public static class WinCatalogNativeReader
                 .ToList();
             if (candidateTables.Count == 0)
             {
-                throw new WinCatalogNativeUnsupportedSchemaException(
-                    "no WinCatalog catalog tables were found.");
+                throw new WinCatalogNativeCatalogTablesMissingException();
             }
 
             var schemaVersion = await TryReadVersionAsync(connection, tables, cancellationToken);
@@ -118,7 +117,7 @@ public static class WinCatalogNativeReader
                 progress?.Report(60);
                 if (records.Count > MaxItemCount)
                 {
-                    throw new WinCatalogNativeCorruptException();
+                    throw new WinCatalogNativeRowLimitException(MaxItemCount);
                 }
             }
 
@@ -132,7 +131,7 @@ public static class WinCatalogNativeReader
         }
         catch (SqliteException exception)
         {
-            throw new WinCatalogNativeCorruptException(exception.Message);
+            throw new WinCatalogNativeReadException(exception);
         }
     }
 
@@ -279,7 +278,7 @@ public static class WinCatalogNativeReader
 
             if (records.Count >= MaxItemCount)
             {
-                throw new WinCatalogNativeCorruptException();
+                throw new WinCatalogNativeRowLimitException(MaxItemCount);
             }
 
             string? Get(string? column)
