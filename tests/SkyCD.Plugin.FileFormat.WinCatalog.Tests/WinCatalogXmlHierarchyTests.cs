@@ -39,7 +39,8 @@ public sealed class WinCatalogXmlHierarchyTests
 
         var disk1 = rows["media:Archive Disk 1"];
         Assert.Equal(CatalogRecordKind.Media, disk1.Kind);
-        Assert.Null(disk1.ParentId);
+        Assert.Equal("library", disk1.ParentId);
+        Assert.Null(rows["library"].ParentId);
         Assert.Equal(734003200L, disk1.Size);
         var disk1Properties = disk1.Properties;
         Assert.Equal("ARCH1", disk1Properties[KnownPropertyKeys.VolumeLabel]);
@@ -178,7 +179,8 @@ public sealed class WinCatalogXmlHierarchyTests
         using var stream = new MemoryStream(Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(xml)).ToArray());
         var document = await WinCatalogReaderFixture.ReadAsync(plugin, stream, "grouped.xml");
         var rows = document.Rows;
-        Assert.Equal(4, rows.Count);
+        Assert.Equal(5, rows.Count);
+        Assert.Single(rows, row => row.Id == "library" && row.ParentId is null);
         var media = Assert.Single(rows, row => row.Kind == CatalogRecordKind.Media);
         var collection = Assert.Single(rows, row => Equals(row.Name, "Collection"));
         var videos = Assert.Single(rows, row => Equals(row.Name, "Videos"));

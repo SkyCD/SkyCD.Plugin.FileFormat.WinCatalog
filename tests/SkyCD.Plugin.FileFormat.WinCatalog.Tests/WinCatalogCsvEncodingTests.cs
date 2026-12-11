@@ -114,7 +114,9 @@ public sealed class WinCatalogCsvEncodingTests
         Assert.True(plugin.CanHandleContent(stream));
         var document = await WinCatalogReaderFixture.ReadAsync(plugin, stream);
         Assert.Equal("ibm850", document.Summary.DetectedEncoding);
-        Assert.Equal(3, document.Rows.Count);
+        Assert.Equal(4, document.Rows.Count);
+        Assert.Single(document.Rows, row => row.Id == "library" && row.ParentId is null);
+        Assert.All(document.Rows.Where(row => row.Kind == CatalogRecordKind.Media), row => Assert.Equal("library", row.ParentId));
         Assert.Contains(document.Rows, row => Equals(row.Name, "caf?.txt"));
         Assert.DoesNotContain(document.Rows, row => row.Name.Contains('\uFFFD') || row.Properties.Values.Any(value => value?.ToString()?.Contains('\uFFFD') == true));
     }

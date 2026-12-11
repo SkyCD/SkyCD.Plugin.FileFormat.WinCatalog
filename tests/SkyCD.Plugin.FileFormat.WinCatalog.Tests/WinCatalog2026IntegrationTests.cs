@@ -40,10 +40,12 @@ public sealed class WinCatalog2026IntegrationTests
         Assert.Equal("unknown", document.Summary.DetectedSchema);
         Assert.Equal(27, document.Summary.DetectedTables.Count);
         Assert.Equal(5031, document.Summary.ImportedRecordsCount);
-        Assert.Equal(5031, document.Rows.Count);
+        Assert.Equal(5032, document.Rows.Count);
+        Assert.Single(document.Rows, row => row.Id == "library" && row.ParentId is null);
         Assert.False(document.Summary.IsPartialReport);
         var media = Assert.Single(document.Rows, row => row.Kind == CatalogRecordKind.Media);
         Assert.Equal("skycd-source", media.Name);
+        Assert.Equal("library", media.ParentId);
         Assert.Equal(@"C:\skycd-source\", media.Properties[KnownPropertyKeys.FullName]);
         var archive = Assert.Single(document.Rows, row => row.Name == "sample_archive.zip");
         var member = Assert.Single(document.Rows, row => row.Name == "inner_00.txt");
