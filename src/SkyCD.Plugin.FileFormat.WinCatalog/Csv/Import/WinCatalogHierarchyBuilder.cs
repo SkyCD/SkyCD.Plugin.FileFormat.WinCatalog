@@ -66,7 +66,7 @@ public static class WinCatalogHierarchyBuilder
         var skippedRecordsCount = 0;
         var importedRecordsCount = 0;
 
-        var nodesById = new Dictionary<string, Dictionary<string, object?>>(StringComparer.Ordinal);
+        var nodesById = new Dictionary<string, CatalogRecord>(StringComparer.Ordinal);
         var synthesizedFolderPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         for (var rowIndex = 1; rowIndex < rawRows.Count; rowIndex++)
@@ -118,7 +118,7 @@ public static class WinCatalogHierarchyBuilder
         List<string> row,
         int rowIndex,
         Dictionary<WinCatalogColumn, int> columnMap,
-        Dictionary<string, Dictionary<string, object?>> nodesById,
+        Dictionary<string, CatalogRecord> nodesById,
         HashSet<string> synthesizedFolderPaths,
         List<string> skippedReasons)
     {
@@ -151,13 +151,14 @@ public static class WinCatalogHierarchyBuilder
         var (parentId, parentPath) = EnsureFolders(nodesById, synthesizedFolderPaths, mediaId, mediaName, segments);
         var path = $"{parentPath}/{leafName}";
         var kind = isFolder ? "folder" : "file";
+        var recordKind = isFolder ? CatalogRecordKind.Folder : CatalogRecordKind.File;
         if (isFolder)
         {
             synthesizedFolderPaths.Remove(path);
         }
 
         var nodeId = $"{kind}:{path}";
-        nodesById[nodeId] = CreateNode(nodeId, parentId, kind, leafName,
+        nodesById[nodeId] = CreateNode(nodeId, parentId, recordKind, leafName,
             ParseSize(Read(WinCatalogColumn.Size)), WinCatalogProperties.Build(Read));
     }
 
@@ -231,7 +232,7 @@ public static class WinCatalogHierarchyBuilder
         return leafName;
     }
 
-    private static string EnsureMedia(Dictionary<string, Dictionary<string, object?>> nodesById,
+    private static string EnsureMedia(Dictionary<string, CatalogRecord> nodesById,
         string name, string? volumeLabel, string? location)
     {
         var id = $"media:{name}";
@@ -248,14 +249,14 @@ public static class WinCatalogHierarchyBuilder
                 properties[KnownPropertyKeys.ItemLocation] = new ItemLocation { Name = location };
             }
 
-            nodesById[id] = CreateNode(id, null, "media", name, 0, properties);
+            nodesById[id] = CreateNode(id, null, CatalogRecordKind.Media, name, 0, properties);
         }
 
         return id;
     }
 
     private static (string ParentId, string ParentPath) EnsureFolders(
-        Dictionary<string, Dictionary<string, object?>> nodesById,
+        Dictionary<string, CatalogRecord> nodesById,
         HashSet<string> synthesizedFolderPaths,
         string parentId,
         string parentPath,
@@ -268,7 +269,7 @@ public static class WinCatalogHierarchyBuilder
             if (!nodesById.ContainsKey(id))
             {
                 synthesizedFolderPaths.Add(parentPath);
-                nodesById[id] = CreateNode(id, parentId, "folder", name, 0,
+                nodesById[id] = CreateNode(id, parentId, CatalogRecordKind.Folder, name, 0,
                     new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase));
             }
 
@@ -278,15 +279,12 @@ public static class WinCatalogHierarchyBuilder
         return (parentId, parentPath);
     }
 
-    private static Dictionary<string, object?> CreateNode(string id, string? parentId, string kind, string name,
-        long size, Dictionary<string, object?> properties) => new(StringComparer.OrdinalIgnoreCase)
+    private static CatalogRecord CreateNode(string id, string? parentId, CatalogRecordKind recordKind, string name,
+        long size, Dictionary<string, object?> properties) => new CatalogRecord(id, name, recordKind)
         {
-            ["nodeId"] = id,
-            ["parentId"] = parentId,
-            ["kind"] = kind,
-            ["name"] = name,
-            ["sizeBytes"] = size.ToString(CultureInfo.InvariantCulture),
-            ["properties"] = properties
+            ParentId = parentId,
+            Size = size,
+            Properties = properties
         };
 
     public static long ParseSize(string? raw)

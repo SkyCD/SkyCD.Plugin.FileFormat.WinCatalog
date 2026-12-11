@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Linq;
 using SkyCD.Plugin.FileFormat.WinCatalog.Native.Models;
 using SkyCD.Plugin.FileFormat.WinCatalog.Native.Parsing;
+using SkyCD.SDK.Capabilities.Catalog;
 
 namespace SkyCD.Plugin.FileFormat.WinCatalog.Native.Import;
 
@@ -18,19 +19,15 @@ public static class WinCatalogNativeHierarchyBuilder
         WinCatalogNativeReader.Snapshot snapshot, string fileStem)
     {
         var mediaName = string.IsNullOrWhiteSpace(fileStem) ? "WinCatalog" : fileStem.Trim();
-        var nodesById = new Dictionary<string, Dictionary<string, object?>>(StringComparer.Ordinal);
+        var nodesById = new Dictionary<string, CatalogRecord>(StringComparer.Ordinal);
         var skippedReasons = new List<string>();
         var imported = 0;
 
         var mediaId = $"media:{mediaName}";
-        nodesById[mediaId] = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+        nodesById[mediaId] = new CatalogRecord(mediaId, mediaName, CatalogRecordKind.Media)
         {
-            ["nodeId"] = mediaId,
-            ["parentId"] = null,
-            ["kind"] = "media",
-            ["name"] = mediaName,
-            ["sizeBytes"] = "0",
-            ["properties"] = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+            Size = 0,
+            Properties = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
             {
                 ["WinCatalogSource"] = "native",
                 ["WinCatalogSchema"] = snapshot.SchemaVersion ?? "unknown"
@@ -58,6 +55,7 @@ public static class WinCatalogNativeHierarchyBuilder
 
                 var parentId = EnsureFolders(nodesById, mediaId, mediaName, folderSegments);
                 var kind = record.Kind == "folder" ? "folder" : "file";
+                var recordKind = record.Kind == "folder" ? CatalogRecordKind.Folder : CatalogRecordKind.File;
                 var nodeId = $"{(kind == "folder" ? "folder" : "file")}:{mediaName}/{string.Join("/", folderSegments.Append(leafName))}";
                 if (nodesById.ContainsKey(nodeId))
                 {
@@ -97,14 +95,11 @@ public static class WinCatalogNativeHierarchyBuilder
 
                 properties["WinCatalogTable"] = record.Table;
 
-                nodesById[nodeId] = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+                nodesById[nodeId] = new CatalogRecord(nodeId, leafName, recordKind)
                 {
-                    ["nodeId"] = nodeId,
-                    ["parentId"] = parentId,
-                    ["kind"] = kind,
-                    ["name"] = leafName,
-                    ["sizeBytes"] = record.Size.ToString(CultureInfo.InvariantCulture),
-                    ["properties"] = properties
+                    ParentId = parentId,
+                    Size = record.Size,
+                    Properties = properties
                 };
                 imported++;
             }
@@ -128,7 +123,7 @@ public static class WinCatalogNativeHierarchyBuilder
     }
 
     private static string EnsureFolders(
-        Dictionary<string, Dictionary<string, object?>> nodesById,
+        Dictionary<string, CatalogRecord> nodesById,
         string mediaId,
         string mediaName,
         List<string> folderSegments)
@@ -146,14 +141,11 @@ public static class WinCatalogNativeHierarchyBuilder
             var folderId = $"folder:{currentPath}";
             if (!nodesById.ContainsKey(folderId))
             {
-                nodesById[folderId] = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+                nodesById[folderId] = new CatalogRecord(folderId, folder, CatalogRecordKind.Folder)
                 {
-                    ["nodeId"] = folderId,
-                    ["parentId"] = currentParentId,
-                    ["kind"] = "folder",
-                    ["name"] = folder,
-                    ["sizeBytes"] = "0",
-                    ["properties"] = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+                    ParentId = currentParentId,
+                    Size = 0,
+                    Properties = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
                 };
             }
 

@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using SkyCD.SDK.Capabilities.Catalog;
 
 namespace SkyCD.Plugin.FileFormat.WinCatalog.Csv.Models;
 
@@ -7,12 +8,12 @@ namespace SkyCD.Plugin.FileFormat.WinCatalog.Csv.Models;
 /// Structured document representing a WinCatalog CSV report import, containing
 /// both reconstructed catalog nodes and the execution summary.
 /// </summary>
-public sealed class WinCatalogCsvReportDocument : IReadOnlyList<Dictionary<string, object?>>
+public sealed class WinCatalogCsvReportDocument : IReadOnlyList<CatalogRecord>
 {
-    private readonly IReadOnlyList<Dictionary<string, object?>> rows;
+    private readonly IReadOnlyList<CatalogRecord> rows;
 
     public WinCatalogCsvReportDocument(
-        IReadOnlyList<Dictionary<string, object?>> rows,
+        IReadOnlyList<CatalogRecord> rows,
         WinCatalogCsvImportSummary summary)
     {
         this.rows = rows;
@@ -27,13 +28,13 @@ public sealed class WinCatalogCsvReportDocument : IReadOnlyList<Dictionary<strin
     /// <summary>
     /// Gets the reconstructed node dictionaries.
     /// </summary>
-    public IReadOnlyList<Dictionary<string, object?>> Rows => rows;
+    public IReadOnlyList<CatalogRecord> Rows => rows;
 
     public int Count => rows.Count;
 
-    public Dictionary<string, object?> this[int index] => rows[index];
+    public CatalogRecord this[int index] => rows[index];
 
-    public IEnumerator<Dictionary<string, object?>> GetEnumerator() => rows.GetEnumerator();
+    public IEnumerator<CatalogRecord> GetEnumerator() => rows.GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => rows.GetEnumerator();
 }

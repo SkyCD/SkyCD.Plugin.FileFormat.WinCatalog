@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using SkyCD.SDK.Capabilities.Catalog;
 
 namespace SkyCD.Plugin.FileFormat.WinCatalog.Native.Models;
 
@@ -8,12 +9,12 @@ namespace SkyCD.Plugin.FileFormat.WinCatalog.Native.Models;
 /// Node rows use the shared flat contract
 /// (<c>nodeId</c>/<c>parentId</c>/<c>kind</c>/<c>name</c>/<c>sizeBytes</c>/<c>properties</c>).
 /// </summary>
-public sealed class WinCatalogNativeReportDocument : IReadOnlyList<Dictionary<string, object?>>
+public sealed class WinCatalogNativeReportDocument : IReadOnlyList<CatalogRecord>
 {
-    private readonly IReadOnlyList<Dictionary<string, object?>> rows;
+    private readonly IReadOnlyList<CatalogRecord> rows;
 
     public WinCatalogNativeReportDocument(
-        IReadOnlyList<Dictionary<string, object?>> rows,
+        IReadOnlyList<CatalogRecord> rows,
         WinCatalogNativeImportSummary summary)
     {
         this.rows = rows;
@@ -22,13 +23,13 @@ public sealed class WinCatalogNativeReportDocument : IReadOnlyList<Dictionary<st
 
     public WinCatalogNativeImportSummary Summary { get; }
 
-    public IReadOnlyList<Dictionary<string, object?>> Rows => rows;
+    public IReadOnlyList<CatalogRecord> Rows => rows;
 
     public int Count => rows.Count;
 
-    public Dictionary<string, object?> this[int index] => rows[index];
+    public CatalogRecord this[int index] => rows[index];
 
-    public IEnumerator<Dictionary<string, object?>> GetEnumerator() => rows.GetEnumerator();
+    public IEnumerator<CatalogRecord> GetEnumerator() => rows.GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => rows.GetEnumerator();
 }
