@@ -1,0 +1,32 @@
+exceptions:
+  sky_cd:
+    plugin:
+      file_format:
+        win_catalog:
+          csv:
+            exceptions:
+              win_catalog_missing_path_column_exception: "Ataskaitoje reikia stulpelio „Catalog Path“ arba „File Path“, kad būtų galima atkurti jos hierarchiją."
+              win_catalog_empty_report_exception: "„WinCatalog“ CSV ataskaitoje nėra importuotinų įrašų."
+              win_catalog_row_path_missing_exception: "Ataskaitos eilutėje nėra „Catalog Path“ arba „File Path“ reikšmės."
+              win_catalog_unsupported_encoding_exception: "Nepavyko nustatyti CSV ataskaitos koduotės. Įrašykite ją UTF-8 koduote ir importuokite dar kartą."
+              win_catalog_unrecognized_header_exception: "Nepavyko atpažinti „WinCatalog“ CSV ataskaitos antraštės."
+              win_catalog_blank_header_exception: "„WinCatalog“ CSV ataskaitos antraštė tuščia."
+              win_catalog_missing_header_exception: "„WinCatalog“ CSV ataskaitoje nėra antraštės eilutės."
+          xml:
+            exceptions:
+              win_catalog_xml_unsupported_schema_exception: "Ši XML ataskaitos schema nepalaikoma. Eksportuokite ataskaitą naudodami „WinCatalog 2019“ arba naujesnę versiją."
+              win_catalog_xml_item_limit_exception: "„WinCatalog“ XML ataskaitoje yra daugiau elementų, nei palaikoma."
+              win_catalog_xml_parse_exception: "Nepavyko perskaityti „WinCatalog“ XML ataskaitos."
+              win_catalog_xml_root_exception: "Faile nėra atpažįstamos „WinCatalog“ XML ataskaitos."
+              win_catalog_xml_empty_report_exception: "„WinCatalog“ XML ataskaitoje nėra importuotinų diskų, aplankų arba failų."
+              win_catalog_xml_depth_limit_exception: "„WinCatalog“ XML ataskaitos hierarchijos gylis viršija palaikomą ribą."
+          native:
+            exceptions:
+              win_catalog_native_catalog_tables_missing_exception: "Duomenų bazėje trūksta „WinCatalog“ katalogo lentelių."
+              win_catalog_native_read_exception: "SQLite nepavyko perskaityti „WinCatalog“ katalogo."
+              win_catalog_native_no_tables_exception: "„WinCatalog“ duomenų bazėje nėra lentelių."
+              win_catalog_native_unsupported_version_exception: "Ši „WinCatalog“ katalogo versija nepalaikoma."
+              win_catalog_native_row_limit_exception: "„WinCatalog“ katalogo eilučių skaičius viršija palaikomą ribą."
+              win_catalog_native_empty_catalog_exception: "„WinCatalog“ kataloge nėra importuotinų įrašų."
+              win_catalog_native_signature_mismatch_exception: "Failas nėra originalaus „WinCatalog“ formato katalogo duomenų bazė."
+              win_catalog_native_legacy_profile_exception: "Konvertuokite senąjį profilį į .w3cat naudodami „WinCatalog“ arba eksportuokite CSV ar XML ataskaitą ir importuokite ją dar kartą."
