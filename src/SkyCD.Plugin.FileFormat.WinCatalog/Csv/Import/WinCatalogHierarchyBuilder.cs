@@ -142,9 +142,23 @@ public static class WinCatalogHierarchyBuilder
             ? ReadCatalogPath(catalogPath, disk)
             : ReadFilePath(filePath!, disk);
         var isFolder = IsFolderType(Read(WinCatalogColumn.Type));
-        var leafName = ResolveLeafName(segments,
-            (Read(WinCatalogColumn.Filename) ?? Read(WinCatalogColumn.Name))?.Trim(),
-            isFolder ? mediaName : $"Item_{rowIndex}");
+        var preferredName = (Read(WinCatalogColumn.Filename) ?? Read(WinCatalogColumn.Name))?.Trim();
+        TimeSpan? displayDuration = null;
+        if (catalogPath is null && !isFolder && segments.Count > 0 && preferredName is not null &&
+            preferredName.StartsWith(segments[^1] + " (", StringComparison.OrdinalIgnoreCase) &&
+            preferredName.EndsWith(')'))
+        {
+            var durationText = preferredName[(segments[^1].Length + 2)..^1];
+            if (TimeSpan.TryParseExact(durationText, [@"m\:ss", @"mm\:ss", @"h\:mm\:ss", @"hh\:mm\:ss"],
+                CultureInfo.InvariantCulture, out var duration))
+            {
+                // The path has the real name; the report's display suffix carries duration in seconds.
+                preferredName = segments[^1];
+                displayDuration = duration;
+            }
+        }
+
+        var leafName = ResolveLeafName(segments, preferredName, isFolder ? mediaName : $"Item_{rowIndex}");
 
         var mediaId = EnsureMedia(nodesById, mediaName, Read(WinCatalogColumn.VolumeLabel),
             Read(WinCatalogColumn.PhysicalLocation));
@@ -158,8 +172,14 @@ public static class WinCatalogHierarchyBuilder
         }
 
         var nodeId = $"{kind}:{path}";
+        var properties = WinCatalogProperties.Build(Read);
+        if (displayDuration is { } durationValue)
+        {
+            properties[KnownPropertyKeys.Duration] = durationValue.TotalSeconds;
+        }
+
         nodesById[nodeId] = CreateNode(nodeId, parentId, recordKind, leafName,
-            ParseSize(Read(WinCatalogColumn.Size)), WinCatalogProperties.Build(Read));
+            ParseSize(Read(WinCatalogColumn.Size)), properties);
     }
 
     private static (string MediaName, List<string> Segments) ReadCatalogPath(string catalogPath, string? disk)
