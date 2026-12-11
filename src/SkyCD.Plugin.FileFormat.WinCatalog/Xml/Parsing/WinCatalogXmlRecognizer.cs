@@ -34,7 +34,7 @@ public static class WinCatalogXmlRecognizer
         try
         {
             using var streamReader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, bufferSize: 4096, leaveOpen: true);
-            using var reader = XmlReader.Create(streamReader, WinCatalogXmlParser.CreateSecureSettings());
+            using var reader = XmlReader.Create(new WinCatalogXmlCommentReader(streamReader), WinCatalogXmlParser.CreateSecureSettings());
             return Scan(reader);
         }
         catch

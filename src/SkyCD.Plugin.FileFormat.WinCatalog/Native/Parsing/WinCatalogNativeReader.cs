@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
 using SkyCD.Plugin.FileFormat.WinCatalog.Native.Exceptions;
 using SkyCD.SDK.Services;
+using SkyCD.SDK.Capabilities.Catalog;
 
 namespace SkyCD.Plugin.FileFormat.WinCatalog.Native.Parsing;
 
@@ -29,7 +30,10 @@ public static class WinCatalogNativeReader
         List<TableSnapshot> Tables,
         List<GenericRecord> Records,
         List<string> Diagnostics,
-        string? SchemaVersion);
+        string? SchemaVersion)
+    {
+        internal IReadOnlyList<CatalogRecord>? NativeRows { get; init; }
+    }
 
     public sealed record GenericRecord(
         string Table,
@@ -89,6 +93,14 @@ public static class WinCatalogNativeReader
             if (tables.Count == 0)
             {
                 throw new WinCatalogNativeNoTablesException();
+            }
+
+            if (WinCatalogW3SchemaReader.Matches(tables))
+            {
+                return new Snapshot(tables, [], diagnostics, null)
+                {
+                    NativeRows = await WinCatalogW3SchemaReader.ReadAsync(connection, cancellationToken)
+                };
             }
 
             var candidateTables = tables

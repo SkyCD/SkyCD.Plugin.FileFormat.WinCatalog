@@ -24,6 +24,8 @@ public sealed class WinCatalogCsvPlugin : IFileReader, IContentAwareFileFormatCa
 {
     private static readonly string[] GenericCsvHeaders = ["NodeId", "ParentId", "Kind", "Name", "SizeBytes"];
 
+    private static ReadOnlySpan<byte> NarrowReportHeader => "\"Name\",\"Comments\",\"Type\",\"Size\",\"File path\"\r\n"u8;
+
     public FileFormatDescriptor SupportedFormat =>
         new(
             FormatId: "wincatalog-csv",
@@ -52,13 +54,8 @@ public sealed class WinCatalogCsvPlugin : IFileReader, IContentAwareFileFormatCa
         try
         {
             var data = ReadAllBytes(stream);
-            var encoding = LegacyEncodingDetector.Detect(data);
-            if (encoding is null)
-            {
-                return false;
-            }
-
-            using var csv = OpenCsv(encoding.Decode(data));
+            var text = DecodeReport(data, out _);
+            using var csv = OpenCsv(text);
             if (!csv.Read())
             {
                 return false;
@@ -141,17 +138,7 @@ public sealed class WinCatalogCsvPlugin : IFileReader, IContentAwareFileFormatCa
         Dictionary<string, object?> metadata, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var data = await File.ReadAllBytesAsync(sourcePath, cancellationToken);
-        var encoding = LegacyEncodingDetector.Detect(data) ?? throw new WinCatalogUnsupportedEncodingException();
-        string text;
-        try
-        {
-            text = encoding.Decode(data);
-        }
-        catch (DecoderFallbackException)
-        {
-            throw new WinCatalogUnsupportedEncodingException();
-        }
-
+        var text = DecodeReport(data, out var encodingName);
         using var csv = OpenCsv(text);
         var rows = new List<List<string>>();
         while (await csv.ReadAsync(cancellationToken))
@@ -164,12 +151,33 @@ public sealed class WinCatalogCsvPlugin : IFileReader, IContentAwareFileFormatCa
             throw new WinCatalogUnrecognizedHeaderException();
         }
 
-        var document = WinCatalogHierarchyBuilder.Build(rows, csv.Separator, encoding.DisplayName);
+        var document = WinCatalogHierarchyBuilder.Build(rows, csv.Separator, encodingName);
         foreach (var item in WinCatalogImportItems.Create(document.Rows, document.Summary, metadata, cancellationToken))
         {
             yield return item;
         }
+    }
 
+    private static string DecodeReport(byte[] data, out string encodingName)
+    {
+        // This UTF-8 report profile can contain raw scanned file bytes in quoted comments.
+        // Its NUL bytes distinguish that export from the ordinary legacy-encoded reports.
+        if (data.AsSpan().StartsWith(NarrowReportHeader) && data.AsSpan().Contains((byte)0))
+        {
+            encodingName = "UTF-8";
+            return Encoding.UTF8.GetString(data);
+        }
+
+        var encoding = LegacyEncodingDetector.Detect(data) ?? throw new WinCatalogUnsupportedEncodingException();
+        encodingName = encoding.DisplayName;
+        try
+        {
+            return encoding.Decode(data);
+        }
+        catch (DecoderFallbackException)
+        {
+            throw new WinCatalogUnsupportedEncodingException();
+        }
     }
 
     private static CsvReader OpenCsv(string text)

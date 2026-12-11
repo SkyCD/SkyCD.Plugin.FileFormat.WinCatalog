@@ -48,7 +48,7 @@ public static class WinCatalogXmlParser
     public static WinCatalogXmlParseResult Parse(Stream source, CancellationToken cancellationToken)
     {
         using var streamReader = new StreamReader(source, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, bufferSize: 4096, leaveOpen: true);
-        using var reader = XmlReader.Create(streamReader, CreateSecureSettings());
+        using var reader = XmlReader.Create(new WinCatalogXmlCommentReader(streamReader), CreateSecureSettings());
         try
         {
             return ParseCore(reader, cancellationToken);
@@ -126,7 +126,11 @@ public static class WinCatalogXmlParser
                 case XmlNodeType.Text or XmlNodeType.CDATA or XmlNodeType.SignificantWhitespace:
                     if (frames.Count > 0 && reader.HasValue)
                     {
-                        frames.Peek().AppendText(reader.Value);
+                        var frame = frames.Peek();
+                        var value = frame.LocalName == "Comments"
+                            ? WinCatalogXmlCommentReader.Restore(reader.Value)
+                            : reader.Value;
+                        frame.AppendText(value);
                     }
 
                     break;

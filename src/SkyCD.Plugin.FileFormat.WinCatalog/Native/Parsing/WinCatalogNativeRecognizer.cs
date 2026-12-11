@@ -61,8 +61,16 @@ public static class WinCatalogNativeRecognizer
             }
 
             var peek = new byte[PeekSize];
-            var totalPeeked = stream.Read(peek, 0, peek.Length);
+            var totalPeeked = ReadFull(stream, peek);
             var content = Encoding.ASCII.GetString(peek, 0, totalPeeked);
+
+            // SQLite stores the object type, name, and table name consecutively in sqlite_schema.
+            if (content.Contains("tablew3_itemsw3_items", StringComparison.OrdinalIgnoreCase) &&
+                content.Contains("tablew3_fileInfow3_fileInfo", StringComparison.OrdinalIgnoreCase) &&
+                content.Contains("tablew3_metaw3_meta", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
 
             var score = 0;
             foreach (var marker in Markers)
