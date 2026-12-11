@@ -7,7 +7,7 @@ using SkyCD.Plugin.FileFormat.WinCatalog.Native;
 using SkyCD.Plugin.FileFormat.WinCatalog.Native.Models;
 using Xunit;
 using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 
 namespace SkyCD.Plugin.FileFormat.WinCatalog.Tests;
 
