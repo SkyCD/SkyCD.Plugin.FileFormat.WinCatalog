@@ -71,7 +71,7 @@ public sealed class WinCatalogNativePlugin(IPluginTemporaryFileService temporary
         await using var source = File.OpenRead(sourcePath);
         if (!CanHandleContent(source, sourcePath))
         {
-            throw new WinCatalogNativeUnsupportedSchemaException("not a WinCatalog native catalog database.");
+            throw new WinCatalogNativeSignatureMismatchException();
         }
 
         var snapshot = await WinCatalogNativeReader.ReadAsync(source, temporaryFiles, null, cancellationToken);

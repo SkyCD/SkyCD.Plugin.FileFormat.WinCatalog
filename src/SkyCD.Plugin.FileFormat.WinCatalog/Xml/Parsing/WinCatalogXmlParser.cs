@@ -55,7 +55,7 @@ public static class WinCatalogXmlParser
         }
         catch (Exception exception) when (exception is XmlException or IOException or NotSupportedException or ArgumentException)
         {
-            throw new WinCatalogXmlMalformedDocumentException(exception.Message, exception);
+            throw new WinCatalogXmlParseException(exception);
         }
     }
 
@@ -82,14 +82,12 @@ public static class WinCatalogXmlParser
                 case XmlNodeType.Element:
                     if (reader.Depth > MaxDepth)
                     {
-                        throw new WinCatalogXmlMalformedDocumentException(
-                            $"WinCatalog XML report nesting exceeds the maximum supported depth of {MaxDepth}.");
+                        throw new WinCatalogXmlDepthLimitException(MaxDepth);
                     }
 
                     if (items.Count >= MaxItems)
                     {
-                        throw new WinCatalogXmlMalformedDocumentException(
-                            $"WinCatalog XML report exceeds the maximum supported item count of {MaxItems}.");
+                        throw new WinCatalogXmlItemLimitException(MaxItems);
                     }
 
                     if (rootElement is null)
