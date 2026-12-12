@@ -35,7 +35,12 @@ public sealed class WinCatalogNativeReaderTests
         Assert.True(document.Rows.Count >= 5);
 
         var rows = document.Rows.ToList();
-        Assert.Contains(rows, r => r.Kind == CatalogRecordKind.Media);
+        Assert.DoesNotContain(rows, r => r.Kind == CatalogRecordKind.Media);
+        var root = Assert.Single(rows, r => r.Name == "Archive Disk 1");
+        Assert.Null(root.ParentId);
+        Assert.Equal("native", root.Properties["WinCatalogSource"]);
+        Assert.True(root.Properties.ContainsKey("WinCatalogSchema"));
+        Assert.Contains(rows, r => r.Name == "Docs" && r.ParentId == root.Id);
         Assert.Contains(rows, r => r.Name == "readme.txt");
         Assert.Contains(rows, r => r.Name == "crème brûlée.txt");
         Assert.Equal(4, document.Summary.ImportedRecordsCount);
@@ -61,6 +66,24 @@ public sealed class WinCatalogNativeReaderTests
         var record = Assert.Single(document.Rows, row => row.Name == "readme.txt");
         Assert.Equal(@"D:\Archive\readme.txt", record.Properties[KnownPropertyKeys.FullName]);
         Assert.Contains("readme.txt", Assert.IsType<string>(record.Properties["win_catalog_path"]));
+    }
+
+    [Fact]
+    public async Task ReadAsync_GenericNativeRootFileHasNoParent()
+    {
+        using var stream = WinCatalogNativeFixture.CreateCatalog(connection =>
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = "INSERT INTO catalog_entries (entry_name, full_path, entry_type, file_size) VALUES ('loose.txt', 'loose.txt', 'file', 12);";
+            command.ExecuteNonQuery();
+        });
+
+        var document = await WinCatalogReaderFixture.ReadAsync(plugin, stream, "catalog.w3cat");
+
+        var file = Assert.Single(document.Rows, row => row.Name == "loose.txt");
+        Assert.Null(file.ParentId);
+        Assert.Equal("native", file.Properties["WinCatalogSource"]);
+        Assert.DoesNotContain(document.Rows, row => row.Kind == CatalogRecordKind.Media);
     }
 
     [Fact]
