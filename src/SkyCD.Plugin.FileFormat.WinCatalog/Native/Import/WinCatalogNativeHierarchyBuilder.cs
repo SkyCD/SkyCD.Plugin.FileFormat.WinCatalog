@@ -28,17 +28,6 @@ public static class WinCatalogNativeHierarchyBuilder
         var skippedReasons = new List<string>();
         var imported = 0;
 
-        var mediaId = $"media:{mediaName}";
-        nodesById[mediaId] = new CatalogRecord(mediaId, mediaName, CatalogRecordKind.Media)
-        {
-            Size = 0,
-            Properties = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["WinCatalogSource"] = "native",
-                ["WinCatalogSchema"] = snapshot.SchemaVersion ?? "unknown"
-            }
-        };
-
         foreach (var record in snapshot.Records)
         {
             try
@@ -58,7 +47,7 @@ public static class WinCatalogNativeHierarchyBuilder
                     }
                 }
 
-                var parentId = EnsureFolders(nodesById, mediaId, mediaName, folderSegments);
+                var parentId = EnsureFolders(nodesById, mediaName, folderSegments, snapshot.SchemaVersion);
                 var kind = record.Kind == "folder" ? "folder" : "file";
                 var recordKind = record.Kind == "folder" ? CatalogRecordKind.Folder : CatalogRecordKind.File;
                 var nodeId = $"{(kind == "folder" ? "folder" : "file")}:{mediaName}/{string.Join("/", folderSegments.Append(leafName))}";
@@ -99,6 +88,10 @@ public static class WinCatalogNativeHierarchyBuilder
                 }
 
                 properties["WinCatalogTable"] = record.Table;
+                if (parentId is null)
+                {
+                    AddSourceProperties(properties, snapshot.SchemaVersion);
+                }
 
                 nodesById[nodeId] = new CatalogRecord(nodeId, leafName, recordKind)
                 {
@@ -130,13 +123,13 @@ public static class WinCatalogNativeHierarchyBuilder
             DetectedTables: snapshot.Tables.Select(t => t.Name).ToList(),
             DetectedSchema: snapshot.SchemaVersion ?? "unknown");
 
-    private static string EnsureFolders(
+    private static string? EnsureFolders(
         Dictionary<string, CatalogRecord> nodesById,
-        string mediaId,
         string mediaName,
-        List<string> folderSegments)
+        List<string> folderSegments,
+        string? schemaVersion)
     {
-        var currentParentId = mediaId;
+        string? currentParentId = null;
         var currentPath = mediaName;
         foreach (var folder in folderSegments)
         {
@@ -149,11 +142,16 @@ public static class WinCatalogNativeHierarchyBuilder
             var folderId = $"folder:{currentPath}";
             if (!nodesById.ContainsKey(folderId))
             {
+                var properties = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+                if (currentParentId is null)
+                {
+                    AddSourceProperties(properties, schemaVersion);
+                }
                 nodesById[folderId] = new CatalogRecord(folderId, folder, CatalogRecordKind.Folder)
                 {
                     ParentId = currentParentId,
                     Size = 0,
-                    Properties = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+                    Properties = properties
                 };
             }
 
@@ -161,6 +159,12 @@ public static class WinCatalogNativeHierarchyBuilder
         }
 
         return currentParentId;
+    }
+
+    private static void AddSourceProperties(Dictionary<string, object?> properties, string? schemaVersion)
+    {
+        properties["WinCatalogSource"] = "native";
+        properties["WinCatalogSchema"] = schemaVersion ?? "unknown";
     }
 
     private static List<string>? SplitPath(string? path)
