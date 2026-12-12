@@ -158,12 +158,13 @@ public static class WinCatalogHierarchyBuilder
             }
         }
 
-        var leafName = ResolveLeafName(segments, preferredName, isFolder ? mediaName : $"Item_{rowIndex}");
+        var leafName = ResolveLeafName(segments, preferredName,
+            isFolder && mediaName.Length > 0 ? mediaName : $"Item_{rowIndex}");
 
-        var mediaId = EnsureMedia(nodesById, mediaName, Read(WinCatalogColumn.VolumeLabel),
+        var mediaId = mediaName.Length == 0 ? null : EnsureMedia(nodesById, mediaName, Read(WinCatalogColumn.VolumeLabel),
             Read(WinCatalogColumn.PhysicalLocation));
         var (parentId, parentPath) = EnsureFolders(nodesById, synthesizedFolderPaths, mediaId, mediaName, segments);
-        var path = $"{parentPath}/{leafName}";
+        var path = parentPath.Length == 0 ? leafName : $"{parentPath}/{leafName}";
         var kind = isFolder ? "folder" : "file";
         var recordKind = isFolder ? CatalogRecordKind.Folder : CatalogRecordKind.File;
         if (isFolder)
@@ -193,7 +194,7 @@ public static class WinCatalogHierarchyBuilder
 
         if (disk is null)
         {
-            return (RemoveMediaName(segments), segments);
+            return (string.Empty, segments);
         }
 
         var mediaName = disk.Trim();
@@ -216,7 +217,18 @@ public static class WinCatalogHierarchyBuilder
             return (share, segments);
         }
 
-        return (disk?.Trim() ?? RemoveMediaName(segments), segments);
+        if (disk is not null)
+        {
+            return (disk.Trim(), segments);
+        }
+
+        if (segments.Count > 0 && segments[0].Length == 2 &&
+            char.IsLetter(segments[0][0]) && segments[0][1] == ':')
+        {
+            return (RemoveMediaName(segments), segments);
+        }
+
+        return (string.Empty, segments);
     }
 
     private static List<string> SplitPath(string path) =>
@@ -275,16 +287,16 @@ public static class WinCatalogHierarchyBuilder
         return id;
     }
 
-    private static (string ParentId, string ParentPath) EnsureFolders(
+    private static (string? ParentId, string ParentPath) EnsureFolders(
         Dictionary<string, CatalogRecord> nodesById,
         HashSet<string> synthesizedFolderPaths,
-        string parentId,
+        string? parentId,
         string parentPath,
         List<string> segments)
     {
         foreach (var name in segments)
         {
-            parentPath = $"{parentPath}/{name}";
+            parentPath = parentPath.Length == 0 ? name : $"{parentPath}/{name}";
             var id = $"folder:{parentPath}";
             if (!nodesById.ContainsKey(id))
             {

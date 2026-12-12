@@ -147,7 +147,7 @@ public sealed class WinCatalogXmlHierarchyTests
     {
         var document = await ReadDocumentAsync("wincatalog-2026-grouped-custom.xml");
         var rows = document.Rows;
-        var media = Assert.Single(rows, row => row.Kind == CatalogRecordKind.Media);
+        Assert.DoesNotContain(rows, row => row.Kind == CatalogRecordKind.Media);
         var collection = Assert.Single(rows, row => Equals(row.Name, "New Folder"));
         var videos = Assert.Single(rows, row => Equals(row.Name, "Videos"));
         var captures = Assert.Single(rows, row => Equals(row.Name, "Captures"));
@@ -157,7 +157,7 @@ public sealed class WinCatalogXmlHierarchyTests
         Assert.Equal(CatalogRecordKind.Folder, videos.Kind);
         Assert.Equal(CatalogRecordKind.Folder, captures.Kind);
         Assert.Equal(CatalogRecordKind.File, video.Kind);
-        Assert.Equal(media.Id, collection.ParentId);
+        Assert.Null(collection.ParentId);
         Assert.Equal(collection.Id, videos.ParentId);
         Assert.Equal(videos.Id, captures.ParentId);
         Assert.Equal(videos.Id, video.ParentId);
@@ -178,8 +178,8 @@ public sealed class WinCatalogXmlHierarchyTests
         using var stream = new MemoryStream(Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(xml)).ToArray());
         var document = await WinCatalogReaderFixture.ReadAsync(plugin, stream, "grouped.xml");
         var rows = document.Rows;
-        Assert.Equal(4, rows.Count);
-        var media = Assert.Single(rows, row => row.Kind == CatalogRecordKind.Media);
+        Assert.Equal(3, rows.Count);
+        Assert.DoesNotContain(rows, row => row.Kind == CatalogRecordKind.Media);
         var collection = Assert.Single(rows, row => Equals(row.Name, "Collection"));
         var videos = Assert.Single(rows, row => Equals(row.Name, "Videos"));
         var file = Assert.Single(rows, row => Equals(row.Name, "hello.txt"));
@@ -187,11 +187,30 @@ public sealed class WinCatalogXmlHierarchyTests
         Assert.Equal(CatalogRecordKind.Folder, collection.Kind);
         Assert.Equal(CatalogRecordKind.Folder, videos.Kind);
         Assert.Equal(CatalogRecordKind.File, file.Kind);
-        Assert.Equal(media.Id, collection.ParentId);
+        Assert.Null(collection.ParentId);
         Assert.Equal(collection.Id, videos.ParentId);
         Assert.Equal(videos.Id, file.ParentId);
         Assert.Equal(42L, file.Size);
         AssertNoFilesParentEntries(rows);
+    }
+
+    [Fact]
+    public async Task ReadAsync_NestedEntriesWithoutDiskStayAtRoot()
+    {
+        const string xml = """
+            <WinCatalog version="2026"><Disks>
+              <Folder Name="Library"><File Name="inside.txt" Size="12"/></Folder>
+              <File Name="root.txt" Size="4"/>
+            </Disks></WinCatalog>
+            """;
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(xml));
+        var document = await WinCatalogReaderFixture.ReadAsync(plugin, stream, "root.xml");
+        var folder = Assert.Single(document.Rows, item => item.Name == "Library");
+        Assert.Null(folder.ParentId);
+        Assert.Contains(document.Rows, item => item.Name == "inside.txt" && item.ParentId == folder.Id);
+        Assert.Contains(document.Rows, item => item.Name == "root.txt" && item.ParentId is null);
+        Assert.DoesNotContain(document.Rows, item => item.Kind == CatalogRecordKind.Media);
+        Assert.False(document.Summary.IsPartialReport);
     }
 
     private static void AssertNoFilesParentEntries(IEnumerable<CatalogRecord> rows)

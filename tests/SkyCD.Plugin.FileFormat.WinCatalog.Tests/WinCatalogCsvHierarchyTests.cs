@@ -19,6 +19,38 @@ public sealed class WinCatalogCsvHierarchyTests
     private readonly WinCatalogCsvPlugin plugin = new();
 
     [Fact]
+    public async Task ReadAsync_PathsWithoutDiskKeepRealRootItems()
+    {
+        const string csv = "Catalog Path,Name,Type\n" +
+            "Catalog\\Library,Library,Folder\n" +
+            "Catalog\\Library\\inside.txt,inside.txt,File\n" +
+            "Catalog\\root.txt,root.txt,File\n";
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(csv));
+        var document = await WinCatalogReaderFixture.ReadAsync(plugin, stream, "root.csv");
+        Assert.Equal(3, document.Rows.Count);
+        var folder = Assert.Single(document.Rows, item => item.Name == "Library");
+        Assert.Null(folder.ParentId);
+        Assert.Equal(CatalogRecordKind.Folder, folder.Kind);
+        Assert.Contains(document.Rows, item => item.Name == "inside.txt" && item.ParentId == folder.Id);
+        Assert.Contains(document.Rows, item => item.Name == "root.txt" && item.ParentId is null);
+        Assert.DoesNotContain(document.Rows, item => item.Kind == CatalogRecordKind.Media);
+    }
+
+    [Fact]
+    public async Task ReadAsync_CaseDistinctRootPathsStaySeparate()
+    {
+        const string csv = "Catalog Path,Name,Type,Size\n" +
+            "Catalog\\Library\\x.txt,x.txt,File,1\n" +
+            "Catalog\\LIbrary\\x.txt,x.txt,File,2\n";
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(csv));
+        var document = await WinCatalogReaderFixture.ReadAsync(plugin, stream, "case.csv");
+        var first = Assert.Single(document.Rows, item => item.Name == "Library" && item.ParentId is null);
+        var second = Assert.Single(document.Rows, item => item.Name == "LIbrary" && item.ParentId is null);
+        Assert.Contains(document.Rows, item => item.Name == "x.txt" && item.ParentId == first.Id && item.Size == 1);
+        Assert.Contains(document.Rows, item => item.Name == "x.txt" && item.ParentId == second.Id && item.Size == 2);
+    }
+
+    [Fact]
     public async Task ReadAsync_MultipleMediaAndDuplicateFilenames_PreservedDistinctly()
     {
         var fixturePath = Path.Combine(AppContext.BaseDirectory, "Fixtures", "WinCatalogCsv", "wincatalog-standard-en.csv");

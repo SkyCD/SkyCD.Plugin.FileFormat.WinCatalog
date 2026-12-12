@@ -23,7 +23,6 @@ public static class WinCatalogXmlHierarchyBuilder
 {
     private const string NestedImportMode = "Nested";
     private const string FlatImportMode = "Flat";
-    private const string SynthesizedMediaName = "WinCatalog Report";
     private const string SchemaVersionProperty = "WinCatalogSchemaVersion";
 
     /// <summary>Resolved node identity for a parsed item, used to link child entries to parents.</summary>
@@ -159,10 +158,10 @@ public static class WinCatalogXmlHierarchyBuilder
 
     /// <summary>
     /// Resolves the media name and parent node id for a folder/file entry. When the entry
-    /// has no exported media or folder ancestor, a media root is synthesized from the
-    /// disk field (or a generic name); synthesized roots mark the report as partial.
+    /// has no exported media or folder ancestor, a named disk is reconstructed only
+    /// when the source explicitly identifies one.
     /// </summary>
-    private static (string MediaName, string ParentId) ResolveAncestry(
+    private static (string MediaName, string? ParentId) ResolveAncestry(
         WinCatalogXmlItem item,
         ItemNodeInfo? parentInfo,
         HashSet<string> synthesizedMediaIds,
@@ -175,9 +174,11 @@ public static class WinCatalogXmlHierarchyBuilder
             return (parentInfo.MediaName, parentInfo.Id);
         }
 
-        var mediaName = item.Fields.TryGetValue(WinCatalogColumn.Disk, out var disk) && !string.IsNullOrWhiteSpace(disk)
-            ? disk
-            : SynthesizedMediaName;
+        if (!item.Fields.TryGetValue(WinCatalogColumn.Disk, out var mediaName) || string.IsNullOrWhiteSpace(mediaName))
+        {
+            return (string.Empty, null);
+        }
+
         var mediaId = $"media:{mediaName}";
         if (!nodesById.ContainsKey(mediaId))
         {
@@ -388,15 +389,7 @@ public static class WinCatalogXmlHierarchyBuilder
                 }
 
                 string? value = null;
-                if (column == WinCatalogColumn.Disk &&
-                    !string.IsNullOrWhiteSpace(item.GroupName) &&
-                    string.IsNullOrWhiteSpace(item.Fields.GetValueOrDefault(WinCatalogColumn.CatalogPath)) &&
-                    string.IsNullOrWhiteSpace(item.Fields.GetValueOrDefault(WinCatalogColumn.Disk)))
-                {
-                    // A group path starts with a catalog wrapper or folder; neither is a disk name.
-                    value = SynthesizedMediaName;
-                }
-                else if (column == WinCatalogColumn.CatalogPath &&
+                if (column == WinCatalogColumn.CatalogPath &&
                     string.IsNullOrWhiteSpace(item.Fields.GetValueOrDefault(WinCatalogColumn.CatalogPath)) &&
                     !string.IsNullOrWhiteSpace(item.GroupName))
                 {
