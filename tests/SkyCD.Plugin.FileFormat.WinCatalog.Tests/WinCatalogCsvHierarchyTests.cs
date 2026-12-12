@@ -19,6 +19,24 @@ public sealed class WinCatalogCsvHierarchyTests
     private readonly WinCatalogCsvPlugin plugin = new();
 
     [Fact]
+    public async Task ReadAsync_PathsWithoutDiskKeepRealRootItems()
+    {
+        const string csv = "Catalog Path,Name,Type\n" +
+            "Catalog\\Library,Library,Folder\n" +
+            "Catalog\\Library\\inside.txt,inside.txt,File\n" +
+            "Catalog\\root.txt,root.txt,File\n";
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(csv));
+        var document = await WinCatalogReaderFixture.ReadAsync(plugin, stream, "root.csv");
+        Assert.Equal(3, document.Rows.Count);
+        var folder = Assert.Single(document.Rows, item => item.Name == "Library");
+        Assert.Null(folder.ParentId);
+        Assert.Equal(CatalogRecordKind.Folder, folder.Kind);
+        Assert.Contains(document.Rows, item => item.Name == "inside.txt" && item.ParentId == folder.Id);
+        Assert.Contains(document.Rows, item => item.Name == "root.txt" && item.ParentId is null);
+        Assert.DoesNotContain(document.Rows, item => item.Kind == CatalogRecordKind.Media);
+    }
+
+    [Fact]
     public async Task ReadAsync_MultipleMediaAndDuplicateFilenames_PreservedDistinctly()
     {
         var fixturePath = Path.Combine(AppContext.BaseDirectory, "Fixtures", "WinCatalogCsv", "wincatalog-standard-en.csv");
