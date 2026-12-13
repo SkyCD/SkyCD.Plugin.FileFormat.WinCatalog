@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <ItemGroup>
         <EmbeddedResource Include="Translations/*.yaml" />
-        <PackageReference Include="Humanizer.Core" Version="3.0.10" />
+        <PackageReference Include="SkyCD.Text.Formatting" Version="[1.0.0]" GeneratePathProperty="true" />
+        <None Include="$(PkgSkyCD_Text_Formatting)/LICENSE" Pack="true" PackagePath="licenses/SkyCD.Text.Formatting/" />
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]"/>
         <PackageReference Include="CsvHelper" Version="34.0.0" />
         <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0"/>
