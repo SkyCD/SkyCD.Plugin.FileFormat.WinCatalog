@@ -354,19 +354,18 @@ public static class WinCatalogHierarchyBuilder
                 }
             }
 
-            if (double.TryParse(numberPart, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsedValue))
+            var suffix = unit switch
             {
-                var multiplier = unit switch
-                {
-                    "TB" or "T" => (long)1.Terabytes().Bytes,
-                    "GB" or "G" => (long)1.Gigabytes().Bytes,
-                    "MB" or "M" => (long)1.Megabytes().Bytes,
-                    "KB" or "K" => (long)1.Kilobytes().Bytes,
-                    "B" or "BYTE" or "BYTES" => 1L,
-                    _ => 1L
-                };
+                "TB" or "T" => "TB",
+                "GB" or "G" => "GB",
+                "MB" or "M" => "MB",
+                "KB" or "K" => "KB",
+                _ => "B"
+            };
 
-                return (long)Math.Round(parsedValue * multiplier);
+            if (ByteSize.TryParse($"{numberPart} {suffix}", CultureInfo.InvariantCulture, out var sizeWithUnit))
+            {
+                return (long)Math.Round(sizeWithUnit.Bytes);
             }
         }
 
