@@ -6,13 +6,12 @@
 
 # WinCatalog
 
-[WinCatalog](https://www.wincatalog.com/) is a Windows application that keeps an inventory of your
-physical collection: the discs and drives you have catalogued, the folders and files recorded on
-them, and your own notes, tags and ratings. This plugin reads those inventories into SkyCD, so the
-whole list appears as an ordinary SkyCD catalog you can browse, open and search. It reads the
-catalog file WinCatalog saves itself (`.w3cat`) plus the CSV and XML report files WinCatalog can
-export. Reading is one way only: the source file is never changed, and SkyCD cannot save this
-format back.
+This plugin lets SkyCD open the catalogs and report files of [WinCatalog](https://www.wincatalog.com/),
+a [Windows](https://www.microsoft.com/en-us/windows) application that keeps an inventory of the
+discs, folders and files you have catalogued. The plugin imports WinCatalog's own catalog files
+(`.w3cat`) plus the CSV and XML reports WinCatalog exports, and they appear in SkyCD as ordinary
+catalogs you can browse and search. Import is one way only: the source file is never changed, and
+SkyCD cannot save this format back.
 
 ## Installation
 
@@ -34,31 +33,42 @@ format back.
 The plugin is also published to the SkyCD GitHub Packages NuGet feed, so a private deployment can
 install it from there.
 
-## Usage
+## Opening a catalog
 
-1. Install the plugin as above. It adds no settings page and no window of its own; it works when
-   you open a catalog file.
-2. Choose **File → Open…**, set the file type list to **WinCatalog Native Catalog (*.w3cat)**,
-   **WinCatalog CSV Report**, **WinCatalog XML Report** or **All supported files**, and pick a
-   file, for example `music-collection.w3cat`.
-3. SkyCD loads it as a catalog. Every disc the file recorded becomes a top level entry, for example
-   `Archive Disk 1`. The folders and files catalogued on that disc sit underneath it, each with the
-   name and size the source stored, for example `Documents` and `readme.txt`.
-4. Select an entry and choose **Properties**. The window lists what the source kept for that entry:
-   your comment (for example `bought at a car boot sale`), tags, the star rating, the volume label
-   of the disc it was found on, the created and last modified dates, the physical location, and the
-   stored checksums `MD5`, `SHA256`, `Blake2` and `CRC32`. The path of the entry inside the
-   WinCatalog catalog appears under `win_catalog_path`.
-5. **Find in catalog** searches the imported names too, so a folder name or `readme.txt` leads you
-   to the entry inside any of the catalogued discs.
-6. Reports work the same way. WinCatalog exports its catalog as a CSV or XML report file; open that
-   file and SkyCD rebuilds the folder hierarchy from its `Catalog Path` or `File Path` column. CSV
-   reports are decoded automatically whether they are UTF-8, UTF-16, a Windows code page, Shift-JIS
-   or GB18030. WinCatalog reports are recognised by their content, so they are not confused with
-   SkyCD's own CSV and XML catalog files.
-7. Files with the older collection extensions `.wcat`, `.wca` and `.wcl` are recognised but not
-   imported. SkyCD reports that they need converting to `.w3cat` in WinCatalog, or exporting as a
-   CSV or XML report, before they can be imported.
+Choose **File → Open…** (`Ctrl+O`), set the file type list to **WinCatalog Native Catalog
+(\*.w3cat)**, **WinCatalog CSV Report**, **WinCatalog XML Report** or **All supported files**, and
+pick a file, for example `music-collection.w3cat`. SkyCD loads it as a catalog. The plugin adds no
+settings page and no window of its own.
+
+## What this plugin supports
+
+Imported from each WinCatalog file:
+
+- **Native catalogs (`.w3cat`)**: each catalogued disc becomes an entry named after the disc, for
+  example `Archive Disk 1`. The folders and files recorded on that disc sit underneath it, each with
+  the name and size the catalog stored. Entries carry the created and last modified dates, your
+  comments, and the `MD5` and `CRC32` checksums when the catalog recorded them.
+- **CSV reports**: SkyCD rebuilds the folder hierarchy from the report's `Catalog Path` or
+  `File Path` column. Entries carry the name, size, created and modified dates, comments, tags, star
+  rating, volume label, physical location, and the checksums `MD5`, `SHA256`, `Blake2` and `CRC32`
+  when the report stored them. The path of the entry inside the WinCatalog catalog appears under
+  `win_catalog_path`. The report encoding is detected automatically, whether the report is UTF-8,
+  UTF-16, a Windows code page, Shift-JIS or GB18030.
+- **XML reports**: nested exports rebuild the hierarchy from the report's element structure, and
+  flat search result exports rebuild it from the paths the items carry. Entries carry the same
+  fields as the CSV reports. Reports are recognised by their content, so they are not confused with
+  SkyCD's own XML catalog files.
+
+Not supported:
+
+- **Saving back**: SkyCD cannot write or export this format; the source file is never changed.
+- **Legacy collection files**: files with the older extensions `.wcat`, `.wca` and `.wcl` are
+  recognised but not imported. SkyCD reports that they need converting to `.w3cat` in WinCatalog, or
+  exporting as a CSV or XML report, before they can be imported.
+- **Entry limits**: a native catalog or XML report with more than 1,000,000 entries produces an
+  error message, and an XML report nested deeper than 256 levels also produces an error.
+- **Unsupported XML versions**: an XML report with an unsupported schema version produces an error
+  asking you to export the report using WinCatalog 2019 or later.
 
 ## Contributing
 
