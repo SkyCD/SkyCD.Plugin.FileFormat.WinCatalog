@@ -81,5 +81,3 @@ Not supported:
 
       dotnet build src/SkyCD.Plugin.FileFormat.WinCatalog/SkyCD.Plugin.FileFormat.WinCatalog.csproj -c Release
       dotnet test tests/SkyCD.Plugin.FileFormat.WinCatalog.Tests/SkyCD.Plugin.FileFormat.WinCatalog.Tests.csproj -c Release
-
-Licensed under [MIT](LICENSE). Bundled dependencies retain their own licenses.
