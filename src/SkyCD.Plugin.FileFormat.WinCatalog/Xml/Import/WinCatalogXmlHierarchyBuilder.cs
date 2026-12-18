@@ -248,7 +248,7 @@ public static class WinCatalogXmlHierarchyBuilder
 
         if (item.Fields.TryGetValue(WinCatalogColumn.PhysicalLocation, out var location) && !string.IsNullOrWhiteSpace(location))
         {
-            properties[KnownPropertyKeys.ItemLocation] = new ItemLocation { Name = location };
+            properties[WinCatalogProperties.ItemLocation] = new Dictionary<string, object?> { ["name"] = location };
         }
 
         if (item.Fields.TryGetValue(WinCatalogColumn.Comments, out var comments) && !string.IsNullOrWhiteSpace(comments))
