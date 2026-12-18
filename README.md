@@ -70,6 +70,13 @@ Not supported:
 - **Unsupported XML versions**: an XML report with an unsupported schema version produces an error
   asking you to export the report using WinCatalog 2019 or later.
 
+## License
+
+[MIT](LICENSE). Bundled dependencies retain their own licenses:
+
+- [CsvHelper](third-party-licenses/CsvHelper) (MS-PL OR Apache-2.0)
+- [SQLitePCLRaw.lib.e_sqlite3](third-party-licenses/SQLitePCLRaw.lib.e_sqlite3) (Apache-2.0)
+
 ## Contributing
 
 - Report bugs and request features through [GitHub Issues](https://github.com/SkyCD/SkyCD.Plugin.FileFormat.WinCatalog/issues).
