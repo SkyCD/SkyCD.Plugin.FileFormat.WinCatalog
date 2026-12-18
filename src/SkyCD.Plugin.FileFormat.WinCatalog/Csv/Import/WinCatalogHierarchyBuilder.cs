@@ -279,7 +279,7 @@ public static class WinCatalogHierarchyBuilder
 
             if (location is not null)
             {
-                properties[KnownPropertyKeys.ItemLocation] = new ItemLocation { Name = location };
+                properties[WinCatalogProperties.ItemLocation] = new Dictionary<string, object?> { ["name"] = location };
             }
 
             nodesById[id] = CreateNode(id, null, CatalogRecordKind.Media, name, 0, properties);

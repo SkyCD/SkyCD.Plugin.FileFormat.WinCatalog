@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using System.Xml;
 using SkyCD.SDK.Capabilities.FileFormats;
 using SkyCD.Plugin.FileFormat.WinCatalog.Xml;
+using SkyCD.Plugin.FileFormat.WinCatalog.Import;
 using Xunit;
 using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.Plugin.FileFormat.WinCatalog.Xml.Models;
@@ -284,11 +285,11 @@ public sealed class WinCatalogXmlHierarchyTests
 
         var kept = document.Rows.Single(row => string.Equals(row.Name, "kept.txt", StringComparison.Ordinal));
         var keptProperties = kept.Properties;
-        Assert.Equal("Shelf 2", (keptProperties.GetValueOrDefault(KnownPropertyKeys.ItemLocation) as ItemLocation)?.Name);
+        Assert.Equal("Shelf 2", Assert.IsAssignableFrom<IReadOnlyDictionary<string, object?>>(keptProperties.GetValueOrDefault(WinCatalogProperties.ItemLocation))["name"]);
 
         var blank = document.Rows.Single(row => string.Equals(row.Name, "blank.txt", StringComparison.Ordinal));
         var blankProperties = blank.Properties;
-        Assert.DoesNotContain(KnownPropertyKeys.ItemLocation, blankProperties.Keys);
+        Assert.DoesNotContain(WinCatalogProperties.ItemLocation, blankProperties.Keys);
     }
 
     [Fact]
@@ -310,6 +311,6 @@ public sealed class WinCatalogXmlHierarchyTests
 
         var kept = document.Rows.Single(row => string.Equals(row.Name, "kept.txt", StringComparison.Ordinal));
         var keptProperties = kept.Properties;
-        Assert.Equal("Shelf 3", (keptProperties.GetValueOrDefault(KnownPropertyKeys.ItemLocation) as ItemLocation)?.Name);
+        Assert.Equal("Shelf 3", Assert.IsAssignableFrom<IReadOnlyDictionary<string, object?>>(keptProperties.GetValueOrDefault(WinCatalogProperties.ItemLocation))["name"]);
     }
 }

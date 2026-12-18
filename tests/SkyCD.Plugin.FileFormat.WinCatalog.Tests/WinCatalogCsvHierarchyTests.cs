@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.FileFormats;
 using SkyCD.Plugin.FileFormat.WinCatalog.Csv;
+using SkyCD.Plugin.FileFormat.WinCatalog.Import;
 using SkyCD.Plugin.FileFormat.WinCatalog.Csv.Exceptions;
 using Xunit;
 using SkyCD.SDK.Capabilities.Catalog;
@@ -172,14 +173,14 @@ public sealed class WinCatalogCsvHierarchyTests
 
         var kept = doc.Rows.Single(r => string.Equals(r.Name, "file-a.txt", StringComparison.Ordinal));
         var keptProps = kept.Properties;
-        Assert.Equal("Attic", (keptProps.GetValueOrDefault(KnownPropertyKeys.ItemLocation) as ItemLocation)?.Name);
+        Assert.Equal("Attic", Assert.IsAssignableFrom<IReadOnlyDictionary<string, object?>>(keptProps.GetValueOrDefault(WinCatalogProperties.ItemLocation))["name"]);
 
         Assert.Contains("Row 3: blank Physical Location value was ignored.", doc.Summary.SkippedReasons);
         Assert.Contains("Row 4: blank Physical Location value was ignored.", doc.Summary.SkippedReasons);
 
         var blankCell = doc.Rows.Single(r => string.Equals(r.Name, "file-b.txt", StringComparison.Ordinal));
         var blankProps = blankCell.Properties;
-        Assert.DoesNotContain(KnownPropertyKeys.ItemLocation, blankProps.Keys);
+        Assert.DoesNotContain(WinCatalogProperties.ItemLocation, blankProps.Keys);
     }
     [Fact]
     public async Task ReadAsync_MediaDisplayDurationDoesNotBecomePartOfFileName()

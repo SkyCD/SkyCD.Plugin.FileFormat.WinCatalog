@@ -10,6 +10,7 @@ namespace SkyCD.Plugin.FileFormat.WinCatalog.Import;
 internal static class WinCatalogProperties
 {
     internal const string CatalogPath = "win_catalog_path";
+    internal const string ItemLocation = "skycd.item_location";
 
     internal static Dictionary<string, object?> Build(Func<WinCatalogColumn, string?> read)
     {
@@ -28,7 +29,7 @@ internal static class WinCatalogProperties
         Add("CRC32", read(WinCatalogColumn.CRC32));
         if (read(WinCatalogColumn.PhysicalLocation) is { } location && !string.IsNullOrWhiteSpace(location))
         {
-            properties[KnownPropertyKeys.ItemLocation] = new ItemLocation { Name = location };
+            properties[ItemLocation] = new Dictionary<string, object?> { ["name"] = location };
         }
 
         return properties;
