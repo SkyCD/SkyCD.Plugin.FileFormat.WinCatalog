@@ -262,7 +262,7 @@ public static class WinCatalogXmlHierarchyBuilder
         {
             ParentId = parentId,
             Size = WinCatalogHierarchyBuilder.ParseSize(item.Fields.GetValueOrDefault(WinCatalogColumn.Size)),
-            Properties = properties
+            Properties = new SkyCD.SDK.Properties.PropertiesCollection(properties)
         };
     }
 
@@ -278,7 +278,7 @@ public static class WinCatalogXmlHierarchyBuilder
         {
             ParentId = parentId,
             Size = WinCatalogHierarchyBuilder.ParseSize(item.Fields.GetValueOrDefault(WinCatalogColumn.Size)),
-            Properties = BuildProperties(item, parseResult)
+            Properties = new SkyCD.SDK.Properties.PropertiesCollection(BuildProperties(item, parseResult))
         };
     }
 
