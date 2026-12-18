@@ -97,7 +97,7 @@ public static class WinCatalogNativeHierarchyBuilder
                 {
                     ParentId = parentId,
                     Size = record.Size,
-                    Properties = properties
+                    Properties = new SkyCD.SDK.Properties.PropertiesCollection(properties)
                 };
                 imported++;
             }
@@ -151,7 +151,7 @@ public static class WinCatalogNativeHierarchyBuilder
                 {
                     ParentId = currentParentId,
                     Size = 0,
-                    Properties = properties
+                    Properties = new SkyCD.SDK.Properties.PropertiesCollection(properties)
                 };
             }
 

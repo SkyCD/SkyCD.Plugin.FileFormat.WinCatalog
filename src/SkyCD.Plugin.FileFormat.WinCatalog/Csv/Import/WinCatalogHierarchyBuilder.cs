@@ -317,7 +317,7 @@ public static class WinCatalogHierarchyBuilder
         {
             ParentId = parentId,
             Size = size,
-            Properties = properties
+            Properties = new SkyCD.SDK.Properties.PropertiesCollection(properties)
         };
 
     public static long ParseSize(string? raw)

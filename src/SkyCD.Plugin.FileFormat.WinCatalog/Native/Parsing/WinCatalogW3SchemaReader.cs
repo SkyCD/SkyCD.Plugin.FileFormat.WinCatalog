@@ -73,7 +73,7 @@ internal static class WinCatalogW3SchemaReader
             {
                 ParentId = reader.IsDBNull(1) ? null : RecordId(reader.GetInt64(1)),
                 Size = reader.IsDBNull(6) ? 0 : reader.GetInt64(6),
-                Properties = properties
+                Properties = new SkyCD.SDK.Properties.PropertiesCollection(properties)
             });
         }
 
