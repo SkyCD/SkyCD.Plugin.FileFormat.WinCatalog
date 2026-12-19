@@ -1,4 +1,5 @@
 using System;
+using SkyCD.SDK.Models;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -32,7 +33,7 @@ public static class WinCatalogNativeReader
         List<string> Diagnostics,
         string? SchemaVersion)
     {
-        internal IReadOnlyList<CatalogRecord>? NativeRows { get; init; }
+        internal IReadOnlyList<CatalogItem>? NativeRows { get; init; }
     }
 
     public sealed record GenericRecord(

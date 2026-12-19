@@ -1,4 +1,5 @@
 using SkyCD.SDK.Properties;
+using SkyCD.SDK.Models;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -39,7 +40,7 @@ public sealed class WinCatalogXmlHierarchyTests
         var rows = document.Rows.ToDictionary(row => row.Id, row => row);
 
         var disk1 = rows["media:Archive Disk 1"];
-        Assert.Equal(CatalogRecordKind.Media, disk1.Kind);
+        Assert.Equal(CatalogItemKind.Media, disk1.Kind);
         Assert.Null(disk1.ParentId);
         Assert.Equal(734003200L, disk1.Size);
         var disk1Properties = disk1.Properties;
@@ -47,14 +48,14 @@ public sealed class WinCatalogXmlHierarchyTests
         Assert.Equal("Backup archive disk", disk1Properties[KnownPropertyKeys.Comment]);
 
         var documents = rows["folder:Archive Disk 1/Documents"];
-        Assert.Equal(CatalogRecordKind.Folder, documents.Kind);
+        Assert.Equal(CatalogItemKind.Folder, documents.Kind);
         Assert.Equal("media:Archive Disk 1", documents.ParentId);
 
         var manuals = rows["folder:Archive Disk 1/Documents/Manuals"];
         Assert.Equal("folder:Archive Disk 1/Documents", manuals.ParentId);
 
         var readme = rows["file:Archive Disk 1/Documents/readme.txt"];
-        Assert.Equal(CatalogRecordKind.File, readme.Kind);
+        Assert.Equal(CatalogItemKind.File, readme.Kind);
         Assert.Equal(1024L, readme.Size);
         var readmeProperties = readme.Properties;
         Assert.Equal("Documentation \"v1.0\", initial draft", readmeProperties[KnownPropertyKeys.Comment]);
@@ -132,7 +133,7 @@ public sealed class WinCatalogXmlHierarchyTests
         Assert.Equal("media:Archive Disk 1", documents.ParentId);
         Assert.Equal(documents.Id, readme.ParentId);
         Assert.Equal(1024L, readme.Size);
-        Assert.Equal(CatalogRecordKind.File, readme.Kind);
+        Assert.Equal(CatalogItemKind.File, readme.Kind);
 
         var sample = rows.Values.Single(row => row.Name == "sample.jpg");
         Assert.Equal(@"D:\Photos\2026\sample.jpg", sample.Properties[KnownPropertyKeys.FullName]);
@@ -148,16 +149,16 @@ public sealed class WinCatalogXmlHierarchyTests
     {
         var document = await ReadDocumentAsync("wincatalog-2026-grouped-custom.xml");
         var rows = document.Rows;
-        Assert.DoesNotContain(rows, row => row.Kind == CatalogRecordKind.Media);
+        Assert.DoesNotContain(rows, row => row.Kind == CatalogItemKind.Media);
         var collection = Assert.Single(rows, row => Equals(row.Name, "New Folder"));
         var videos = Assert.Single(rows, row => Equals(row.Name, "Videos"));
         var captures = Assert.Single(rows, row => Equals(row.Name, "Captures"));
         var video = Assert.Single(rows, row => Equals(row.Name, "20260914_172056.mp4"));
 
-        Assert.Equal(CatalogRecordKind.Folder, collection.Kind);
-        Assert.Equal(CatalogRecordKind.Folder, videos.Kind);
-        Assert.Equal(CatalogRecordKind.Folder, captures.Kind);
-        Assert.Equal(CatalogRecordKind.File, video.Kind);
+        Assert.Equal(CatalogItemKind.Folder, collection.Kind);
+        Assert.Equal(CatalogItemKind.Folder, videos.Kind);
+        Assert.Equal(CatalogItemKind.Folder, captures.Kind);
+        Assert.Equal(CatalogItemKind.File, video.Kind);
         Assert.Null(collection.ParentId);
         Assert.Equal(collection.Id, videos.ParentId);
         Assert.Equal(videos.Id, captures.ParentId);
@@ -180,14 +181,14 @@ public sealed class WinCatalogXmlHierarchyTests
         var document = await WinCatalogReaderFixture.ReadAsync(plugin, stream, "grouped.xml");
         var rows = document.Rows;
         Assert.Equal(3, rows.Count);
-        Assert.DoesNotContain(rows, row => row.Kind == CatalogRecordKind.Media);
+        Assert.DoesNotContain(rows, row => row.Kind == CatalogItemKind.Media);
         var collection = Assert.Single(rows, row => Equals(row.Name, "Collection"));
         var videos = Assert.Single(rows, row => Equals(row.Name, "Videos"));
         var file = Assert.Single(rows, row => Equals(row.Name, "hello.txt"));
 
-        Assert.Equal(CatalogRecordKind.Folder, collection.Kind);
-        Assert.Equal(CatalogRecordKind.Folder, videos.Kind);
-        Assert.Equal(CatalogRecordKind.File, file.Kind);
+        Assert.Equal(CatalogItemKind.Folder, collection.Kind);
+        Assert.Equal(CatalogItemKind.Folder, videos.Kind);
+        Assert.Equal(CatalogItemKind.File, file.Kind);
         Assert.Null(collection.ParentId);
         Assert.Equal(collection.Id, videos.ParentId);
         Assert.Equal(videos.Id, file.ParentId);
@@ -210,13 +211,13 @@ public sealed class WinCatalogXmlHierarchyTests
         Assert.Null(folder.ParentId);
         Assert.Contains(document.Rows, item => item.Name == "inside.txt" && item.ParentId == folder.Id);
         Assert.Contains(document.Rows, item => item.Name == "root.txt" && item.ParentId is null);
-        Assert.DoesNotContain(document.Rows, item => item.Kind == CatalogRecordKind.Media);
+        Assert.DoesNotContain(document.Rows, item => item.Kind == CatalogItemKind.Media);
         Assert.False(document.Summary.IsPartialReport);
     }
 
-    private static void AssertNoFilesParentEntries(IEnumerable<CatalogRecord> rows)
+    private static void AssertNoFilesParentEntries(IEnumerable<CatalogItem> rows)
     {
-        var fileIds = rows.Where(row => row.Kind == CatalogRecordKind.File).Select(row => row.Id).ToHashSet();
+        var fileIds = rows.Where(row => row.Kind == CatalogItemKind.File).Select(row => row.Id).ToHashSet();
         Assert.DoesNotContain(rows, row => row.ParentId is { } parentId && fileIds.Contains(parentId));
     }
 

@@ -1,4 +1,5 @@
 using System;
+using SkyCD.SDK.Models;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -35,7 +36,7 @@ public sealed class WinCatalogNativeReaderTests
         Assert.True(document.Rows.Count >= 5);
 
         var rows = document.Rows.ToList();
-        Assert.DoesNotContain(rows, r => r.Kind == CatalogRecordKind.Media);
+        Assert.DoesNotContain(rows, r => r.Kind == CatalogItemKind.Media);
         var root = Assert.Single(rows, r => r.Name == "Archive Disk 1");
         Assert.Null(root.ParentId);
         Assert.Equal("native", root.Properties["WinCatalogSource"]);
@@ -83,7 +84,7 @@ public sealed class WinCatalogNativeReaderTests
         var file = Assert.Single(document.Rows, row => row.Name == "loose.txt");
         Assert.Null(file.ParentId);
         Assert.Equal("native", file.Properties["WinCatalogSource"]);
-        Assert.DoesNotContain(document.Rows, row => row.Kind == CatalogRecordKind.Media);
+        Assert.DoesNotContain(document.Rows, row => row.Kind == CatalogItemKind.Media);
     }
 
     [Fact]

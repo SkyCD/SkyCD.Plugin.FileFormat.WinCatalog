@@ -1,4 +1,5 @@
 using System;
+using SkyCD.SDK.Models;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -22,7 +23,7 @@ internal static class WinCatalogW3SchemaReader
                names.Contains("w3_fileInfo") && names.Contains("w3_volumeInfo");
     }
 
-    internal static async Task<IReadOnlyList<CatalogRecord>> ReadAsync(
+    internal static async Task<IReadOnlyList<CatalogItem>> ReadAsync(
         SqliteConnection connection, CancellationToken cancellationToken)
     {
         using var command = connection.CreateCommand();
@@ -42,7 +43,7 @@ internal static class WinCatalogW3SchemaReader
             """;
 
         using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        var rows = new List<CatalogRecord>();
+        var rows = new List<CatalogItem>();
         while (await reader.ReadAsync(cancellationToken))
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -54,9 +55,9 @@ internal static class WinCatalogW3SchemaReader
             var itemType = reader.GetInt64(3);
             var fileAttributes = reader.IsDBNull(12) ? 0 : reader.GetInt64(12);
             // Expanded archives need a folder record so they can contain their entries.
-            var kind = !reader.IsDBNull(4) ? CatalogRecordKind.Media
-                : itemType is 100 or 200 || (fileAttributes & DirectoryAttribute) != 0 ? CatalogRecordKind.Folder
-                : CatalogRecordKind.File;
+            var kind = !reader.IsDBNull(4) ? CatalogItemKind.Media
+                : itemType is 100 or 200 || (fileAttributes & DirectoryAttribute) != 0 ? CatalogItemKind.Folder
+                : CatalogItemKind.File;
 
             var properties = new Dictionary<string, object?>
             {
@@ -69,7 +70,7 @@ internal static class WinCatalogW3SchemaReader
             AddProperty(properties, "MD5", reader, 10);
             AddProperty(properties, "CRC32", reader, 11);
 
-            rows.Add(new CatalogRecord(RecordId(reader.GetInt64(0)), reader.GetString(2), kind)
+            rows.Add(new CatalogItem(RecordId(reader.GetInt64(0)), reader.GetString(2), kind)
             {
                 ParentId = reader.IsDBNull(1) ? null : RecordId(reader.GetInt64(1)),
                 Size = reader.IsDBNull(6) ? 0 : reader.GetInt64(6),

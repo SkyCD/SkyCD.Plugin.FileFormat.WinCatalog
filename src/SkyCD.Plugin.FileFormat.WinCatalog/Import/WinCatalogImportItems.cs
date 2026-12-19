@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SkyCD.SDK.Models;
 using System.Text.Json;
 using System.Threading;
 using SkyCD.SDK.Capabilities.Catalog;
@@ -9,8 +10,8 @@ internal static class WinCatalogImportItems
 {
     internal const string SummarySection = "skycd.wincatalog_import_summary";
 
-    internal static IEnumerable<CatalogRecord> Create<TSummary>(
-        IReadOnlyList<CatalogRecord> records, TSummary summary, Dictionary<string, object?> metadata, CancellationToken cancellationToken)
+    internal static IEnumerable<CatalogItem> Create<TSummary>(
+        IReadOnlyList<CatalogItem> records, TSummary summary, Dictionary<string, object?> metadata, CancellationToken cancellationToken)
     {
         foreach (var record in records)
         {

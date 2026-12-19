@@ -1,4 +1,5 @@
 using SkyCD.Text.Formatting;
+using SkyCD.SDK.Models;
 using SkyCD.SDK.Properties;
 using SkyCD.SDK.Capabilities.Catalog;
 using System;
@@ -67,7 +68,7 @@ public static class WinCatalogHierarchyBuilder
         var skippedRecordsCount = 0;
         var importedRecordsCount = 0;
 
-        var nodesById = new Dictionary<string, CatalogRecord>(StringComparer.Ordinal);
+        var nodesById = new Dictionary<string, CatalogItem>(StringComparer.Ordinal);
         var synthesizedFolderPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         for (var rowIndex = 1; rowIndex < rawRows.Count; rowIndex++)
@@ -119,7 +120,7 @@ public static class WinCatalogHierarchyBuilder
         List<string> row,
         int rowIndex,
         Dictionary<WinCatalogColumn, int> columnMap,
-        Dictionary<string, CatalogRecord> nodesById,
+        Dictionary<string, CatalogItem> nodesById,
         HashSet<string> synthesizedFolderPaths,
         List<string> skippedReasons)
     {
@@ -167,7 +168,7 @@ public static class WinCatalogHierarchyBuilder
         var (parentId, parentPath) = EnsureFolders(nodesById, synthesizedFolderPaths, mediaId, mediaName, segments);
         var path = parentPath.Length == 0 ? leafName : $"{parentPath}/{leafName}";
         var kind = isFolder ? "folder" : "file";
-        var recordKind = isFolder ? CatalogRecordKind.Folder : CatalogRecordKind.File;
+        var recordKind = isFolder ? CatalogItemKind.Folder : CatalogItemKind.File;
         if (isFolder)
         {
             synthesizedFolderPaths.Remove(path);
@@ -265,7 +266,7 @@ public static class WinCatalogHierarchyBuilder
         return leafName;
     }
 
-    private static string EnsureMedia(Dictionary<string, CatalogRecord> nodesById,
+    private static string EnsureMedia(Dictionary<string, CatalogItem> nodesById,
         string name, string? volumeLabel, string? location)
     {
         var id = $"media:{name}";
@@ -282,14 +283,14 @@ public static class WinCatalogHierarchyBuilder
                 properties[WinCatalogProperties.ItemLocation] = new Dictionary<string, object?> { ["name"] = location };
             }
 
-            nodesById[id] = CreateNode(id, null, CatalogRecordKind.Media, name, 0, properties);
+            nodesById[id] = CreateNode(id, null, CatalogItemKind.Media, name, 0, properties);
         }
 
         return id;
     }
 
     private static (string? ParentId, string ParentPath) EnsureFolders(
-        Dictionary<string, CatalogRecord> nodesById,
+        Dictionary<string, CatalogItem> nodesById,
         HashSet<string> synthesizedFolderPaths,
         string? parentId,
         string parentPath,
@@ -302,7 +303,7 @@ public static class WinCatalogHierarchyBuilder
             if (!nodesById.ContainsKey(id))
             {
                 synthesizedFolderPaths.Add(parentPath);
-                nodesById[id] = CreateNode(id, parentId, CatalogRecordKind.Folder, name, 0,
+                nodesById[id] = CreateNode(id, parentId, CatalogItemKind.Folder, name, 0,
                     new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase));
             }
 
@@ -312,8 +313,8 @@ public static class WinCatalogHierarchyBuilder
         return (parentId, parentPath);
     }
 
-    private static CatalogRecord CreateNode(string id, string? parentId, CatalogRecordKind recordKind, string name,
-        long size, Dictionary<string, object?> properties) => new CatalogRecord(id, name, recordKind)
+    private static CatalogItem CreateNode(string id, string? parentId, CatalogItemKind recordKind, string name,
+        long size, Dictionary<string, object?> properties) => new CatalogItem(id, name, recordKind)
         {
             ParentId = parentId,
             Size = size,

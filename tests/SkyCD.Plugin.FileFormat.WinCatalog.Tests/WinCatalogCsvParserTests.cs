@@ -1,4 +1,5 @@
 using SkyCD.SDK.Properties;
+using SkyCD.SDK.Models;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -26,7 +27,7 @@ public sealed class WinCatalogCsvParserTests
 
         Assert.Equal(',', document.Summary.DetectedDelimiter);
         Assert.Equal(1, document.Summary.ImportedRecordsCount);
-        var row = Assert.Single(document.Rows, entry => entry.Kind == CatalogRecordKind.File);
+        var row = Assert.Single(document.Rows, entry => entry.Kind == CatalogItemKind.File);
         Assert.Equal("Val1, with comma", row.Name);
         var properties = row.Properties;
         Assert.Equal("Val2; with semi", properties[KnownPropertyKeys.Tags]);
@@ -42,7 +43,7 @@ public sealed class WinCatalogCsvParserTests
         var document = await ReadReportAsync(csv);
 
         Assert.Equal(1, document.Summary.ImportedRecordsCount);
-        var row = Assert.Single(document.Rows, entry => entry.Kind == CatalogRecordKind.File);
+        var row = Assert.Single(document.Rows, entry => entry.Kind == CatalogItemKind.File);
         Assert.Equal("file.txt", row.Name);
         var properties = row.Properties;
         Assert.Equal("Author said \"Hello World\"", properties[KnownPropertyKeys.Comment]);
@@ -58,7 +59,7 @@ public sealed class WinCatalogCsvParserTests
 
         Assert.Equal('|', document.Summary.DetectedDelimiter);
         Assert.Equal(1, document.Summary.ImportedRecordsCount);
-        var row = Assert.Single(document.Rows, entry => entry.Kind == CatalogRecordKind.File);
+        var row = Assert.Single(document.Rows, entry => entry.Kind == CatalogItemKind.File);
         Assert.Equal("file,|name.txt", row.Name);
         var properties = row.Properties;
         Assert.Equal("First line\nSecond line", properties[KnownPropertyKeys.Comment]);
