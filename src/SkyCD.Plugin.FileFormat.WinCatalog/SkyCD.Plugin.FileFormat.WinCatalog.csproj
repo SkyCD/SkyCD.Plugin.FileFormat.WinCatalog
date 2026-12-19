@@ -15,12 +15,12 @@
         <Nullable>enable</Nullable>
         <Company>SkyCD</Company>
         <Authors>SkyCD</Authors>
-        <AssemblyTitle>WinCatalog</AssemblyTitle>
+        <AssemblyTitle>WinCatalog Fileformats (readonly)</AssemblyTitle>
     </PropertyGroup>
     <PropertyGroup>
         <Version>0.1.9</Version>
         <PackageId>SkyCD.Plugin.FileFormat.WinCatalog</PackageId>
-        <Description>Import native WinCatalog databases and CSV or XML reports.</Description>
+        <Description>Open native WinCatalog databases and CSV or XML reports in read-only mode.</Description>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageProjectUrl>https://github.com/SkyCD/SkyCD.Plugin.FileFormat.WinCatalog</PackageProjectUrl>
