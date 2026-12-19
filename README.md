@@ -4,13 +4,13 @@
 [![Downloads](https://img.shields.io/github/downloads/SkyCD/SkyCD.Plugin.FileFormat.WinCatalog/total?style=flat-square)](https://github.com/SkyCD/SkyCD.Plugin.FileFormat.WinCatalog/releases)
 [![SkyCD v3.0+](https://img.shields.io/badge/SkyCD-v3.0%2B-blue?style=flat-square)](https://github.com/SkyCD/SkyCD/releases)
 
-# WinCatalog
+# WinCatalog Fileformats (readonly)
 
 This plugin lets SkyCD open the catalogs and report files of [WinCatalog](https://www.wincatalog.com/),
 a [Windows](https://www.microsoft.com/en-us/windows) application that keeps an inventory of the
-discs, folders and files you have catalogued. The plugin imports WinCatalog's own catalog files
+discs, folders and files you have catalogued. The plugin opens WinCatalog's own catalog files
 (`.w3cat`) plus the CSV and XML reports WinCatalog exports, and they appear in SkyCD as ordinary
-catalogs you can browse and search. Import is one way only: the source file is never changed, and
+catalogs you can browse and search. Opening is one way only: the source file is never changed, and
 SkyCD cannot save this format back.
 
 ## Installation
@@ -18,7 +18,7 @@ SkyCD cannot save this format back.
 ### From the SkyCD marketplace (recommended)
 
 1. Open SkyCD and go to **Options → Plugins**.
-2. Search for "WinCatalog" in the marketplace and choose **Install**.
+2. Search for "WinCatalog Fileformats (readonly)" in the marketplace and choose **Install**.
 3. SkyCD activates the plugin; restart is not required.
 
 ### Manual installation
