@@ -1,4 +1,5 @@
 using SkyCD.SDK.Properties;
+using SkyCD.SDK.Models;
 using SkyCD.Plugin.FileFormat.WinCatalog.Import;
 using System;
 using System.Collections.Generic;
@@ -24,7 +25,7 @@ public static class WinCatalogNativeHierarchyBuilder
         }
 
         var mediaName = string.IsNullOrWhiteSpace(fileStem) ? "WinCatalog" : fileStem.Trim();
-        var nodesById = new Dictionary<string, CatalogRecord>(StringComparer.Ordinal);
+        var nodesById = new Dictionary<string, CatalogItem>(StringComparer.Ordinal);
         var skippedReasons = new List<string>();
         var imported = 0;
 
@@ -49,7 +50,7 @@ public static class WinCatalogNativeHierarchyBuilder
 
                 var parentId = EnsureFolders(nodesById, mediaName, folderSegments, snapshot.SchemaVersion);
                 var kind = record.Kind == "folder" ? "folder" : "file";
-                var recordKind = record.Kind == "folder" ? CatalogRecordKind.Folder : CatalogRecordKind.File;
+                var recordKind = record.Kind == "folder" ? CatalogItemKind.Folder : CatalogItemKind.File;
                 var nodeId = $"{(kind == "folder" ? "folder" : "file")}:{mediaName}/{string.Join("/", folderSegments.Append(leafName))}";
                 if (nodesById.ContainsKey(nodeId))
                 {
@@ -93,7 +94,7 @@ public static class WinCatalogNativeHierarchyBuilder
                     AddSourceProperties(properties, snapshot.SchemaVersion);
                 }
 
-                nodesById[nodeId] = new CatalogRecord(nodeId, leafName, recordKind)
+                nodesById[nodeId] = new CatalogItem(nodeId, leafName, recordKind)
                 {
                     ParentId = parentId,
                     Size = record.Size,
@@ -124,7 +125,7 @@ public static class WinCatalogNativeHierarchyBuilder
             DetectedSchema: snapshot.SchemaVersion ?? "unknown");
 
     private static string? EnsureFolders(
-        Dictionary<string, CatalogRecord> nodesById,
+        Dictionary<string, CatalogItem> nodesById,
         string mediaName,
         List<string> folderSegments,
         string? schemaVersion)
@@ -147,7 +148,7 @@ public static class WinCatalogNativeHierarchyBuilder
                 {
                     AddSourceProperties(properties, schemaVersion);
                 }
-                nodesById[folderId] = new CatalogRecord(folderId, folder, CatalogRecordKind.Folder)
+                nodesById[folderId] = new CatalogItem(folderId, folder, CatalogItemKind.Folder)
                 {
                     ParentId = currentParentId,
                     Size = 0,

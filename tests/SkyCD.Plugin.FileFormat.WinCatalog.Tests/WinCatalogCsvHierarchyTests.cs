@@ -1,4 +1,5 @@
 using SkyCD.SDK.Properties;
+using SkyCD.SDK.Models;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -7,6 +8,7 @@ using System.Text;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.FileFormats;
 using SkyCD.Plugin.FileFormat.WinCatalog.Csv;
+using SkyCD.Plugin.FileFormat.WinCatalog.Import;
 using SkyCD.Plugin.FileFormat.WinCatalog.Csv.Exceptions;
 using Xunit;
 using SkyCD.SDK.Capabilities.Catalog;
@@ -30,10 +32,10 @@ public sealed class WinCatalogCsvHierarchyTests
         Assert.Equal(3, document.Rows.Count);
         var folder = Assert.Single(document.Rows, item => item.Name == "Library");
         Assert.Null(folder.ParentId);
-        Assert.Equal(CatalogRecordKind.Folder, folder.Kind);
+        Assert.Equal(CatalogItemKind.Folder, folder.Kind);
         Assert.Contains(document.Rows, item => item.Name == "inside.txt" && item.ParentId == folder.Id);
         Assert.Contains(document.Rows, item => item.Name == "root.txt" && item.ParentId is null);
-        Assert.DoesNotContain(document.Rows, item => item.Kind == CatalogRecordKind.Media);
+        Assert.DoesNotContain(document.Rows, item => item.Kind == CatalogItemKind.Media);
     }
 
     [Fact]
@@ -59,7 +61,7 @@ public sealed class WinCatalogCsvHierarchyTests
         var doc = await WinCatalogReaderFixture.ReadAsync(plugin, stream, "wincatalog-standard-en.csv");
 
         // Verify media roots
-        var mediaNodes = doc.Rows.Where(r => r.Kind == CatalogRecordKind.Media).ToList();
+        var mediaNodes = doc.Rows.Where(r => r.Kind == CatalogItemKind.Media).ToList();
         Assert.Equal(2, mediaNodes.Count);
         Assert.Contains(mediaNodes, m => string.Equals(m.Name, "Archive Disk 1", StringComparison.Ordinal));
         Assert.Contains(mediaNodes, m => string.Equals(m.Name, "Archive Disk 2", StringComparison.Ordinal));
@@ -81,7 +83,7 @@ public sealed class WinCatalogCsvHierarchyTests
         var manuals = Assert.Single(doc.Rows, node => node.Name == "Manuals");
         Assert.Equal(media.Id, documents.ParentId);
         Assert.Equal(documents.Id, manuals.ParentId);
-        Assert.DoesNotContain(doc.Rows, node => node.Kind == CatalogRecordKind.Folder && node.Name == media.Name);
+        Assert.DoesNotContain(doc.Rows, node => node.Kind == CatalogItemKind.Folder && node.Name == media.Name);
 
         // Verify metadata preservation on a leaf node
         var samplePhoto = doc.Rows.Single(r => string.Equals(r.Name, "sample.jpg", StringComparison.Ordinal));
@@ -103,7 +105,7 @@ public sealed class WinCatalogCsvHierarchyTests
 
         var doc = await WinCatalogReaderFixture.ReadAsync(plugin, stream, "wincatalog-localized-de.csv");
 
-        var media = doc.Rows.Single(r => r.Kind == CatalogRecordKind.Media);
+        var media = doc.Rows.Single(r => r.Kind == CatalogItemKind.Media);
         Assert.Equal("Sicherung 2026", media.Name);
 
         var bilanz = doc.Rows.Single(r => string.Equals(r.Name, "bilanz.pdf", StringComparison.Ordinal));
@@ -129,7 +131,7 @@ public sealed class WinCatalogCsvHierarchyTests
         Assert.DoesNotContain("win_catalog_path", networkFile.Properties.Keys);
 
         // Verify intermediate folder nodes were synthesized
-        var folderNodes = doc.Rows.Where(r => r.Kind == CatalogRecordKind.Folder).ToList();
+        var folderNodes = doc.Rows.Where(r => r.Kind == CatalogItemKind.Folder).ToList();
         Assert.NotEmpty(folderNodes);
         Assert.Contains(folderNodes, f => string.Equals(f.Name, "Docs", StringComparison.Ordinal));
         Assert.Contains(folderNodes, f => string.Equals(f.Name, "Specs", StringComparison.Ordinal));
@@ -172,14 +174,14 @@ public sealed class WinCatalogCsvHierarchyTests
 
         var kept = doc.Rows.Single(r => string.Equals(r.Name, "file-a.txt", StringComparison.Ordinal));
         var keptProps = kept.Properties;
-        Assert.Equal("Attic", (keptProps.GetValueOrDefault(KnownPropertyKeys.ItemLocation) as ItemLocation)?.Name);
+        Assert.Equal("Attic", Assert.IsAssignableFrom<IReadOnlyDictionary<string, object?>>(keptProps.GetValueOrDefault(WinCatalogProperties.ItemLocation))["name"]);
 
         Assert.Contains("Row 3: blank Physical Location value was ignored.", doc.Summary.SkippedReasons);
         Assert.Contains("Row 4: blank Physical Location value was ignored.", doc.Summary.SkippedReasons);
 
         var blankCell = doc.Rows.Single(r => string.Equals(r.Name, "file-b.txt", StringComparison.Ordinal));
         var blankProps = blankCell.Properties;
-        Assert.DoesNotContain(KnownPropertyKeys.ItemLocation, blankProps.Keys);
+        Assert.DoesNotContain(WinCatalogProperties.ItemLocation, blankProps.Keys);
     }
     [Fact]
     public async Task ReadAsync_MediaDisplayDurationDoesNotBecomePartOfFileName()
@@ -190,7 +192,7 @@ public sealed class WinCatalogCsvHierarchyTests
             + "\"song.mp3 (live)\",\"MP3 File\",\"1 KB\",\"C:\\Music\\song.mp3\"\n";
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(csv));
         var doc = await WinCatalogReaderFixture.ReadAsync(plugin, stream, "report.csv");
-        var files = doc.Rows.Where(row => row.Kind == CatalogRecordKind.File).ToArray();
+        var files = doc.Rows.Where(row => row.Kind == CatalogItemKind.File).ToArray();
         Assert.Contains(files, row => row.Name == "song.mp3");
         Assert.Equal(123d, Assert.Single(files, row => row.Name == "song (live).mp3").Properties[KnownPropertyKeys.Duration]);
         Assert.Contains(files, row => row.Name == "song.mp3 (live)");

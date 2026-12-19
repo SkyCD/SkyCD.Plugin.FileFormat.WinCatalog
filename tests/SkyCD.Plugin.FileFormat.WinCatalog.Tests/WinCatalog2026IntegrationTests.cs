@@ -1,4 +1,5 @@
 using System;
+using SkyCD.SDK.Models;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -42,7 +43,7 @@ public sealed class WinCatalog2026IntegrationTests
         Assert.Equal(5031, document.Summary.ImportedRecordsCount);
         Assert.Equal(5031, document.Rows.Count);
         Assert.False(document.Summary.IsPartialReport);
-        var media = Assert.Single(document.Rows, row => row.Kind == CatalogRecordKind.Media);
+        var media = Assert.Single(document.Rows, row => row.Kind == CatalogItemKind.Media);
         Assert.Equal("skycd-source", media.Name);
         Assert.Equal(@"C:\skycd-source\", media.Properties[KnownPropertyKeys.FullName]);
         var archive = Assert.Single(document.Rows, row => row.Name == "sample_archive.zip");
@@ -51,16 +52,16 @@ public sealed class WinCatalog2026IntegrationTests
         Assert.Equal(5544, member.Size);
         Assert.Equal("927ac553", member.Properties["CRC32"]);
         Assert.False(member.Properties.ContainsKey("MD5"));
-        Assert.Equal(CatalogRecordKind.Folder, archive.Kind);
-        Assert.Equal(CatalogRecordKind.File, member.Kind);
+        Assert.Equal(CatalogItemKind.Folder, archive.Kind);
+        Assert.Equal(CatalogItemKind.File, member.Kind);
         var emptyFolder = Assert.Single(document.Rows, row => row.Name == "empty_folder_00");
-        Assert.Equal(CatalogRecordKind.Folder, emptyFolder.Kind);
+        Assert.Equal(CatalogItemKind.Folder, emptyFolder.Kind);
         Assert.Equal(0, emptyFolder.Size);
         var postScriptFile = Assert.Single(document.Rows, row => row.Name == "timber_design_0168.eps");
-        Assert.Equal(CatalogRecordKind.File, postScriptFile.Kind);
+        Assert.Equal(CatalogItemKind.File, postScriptFile.Kind);
         Assert.Equal(2L, postScriptFile.Properties["skycd.wincatalog_item_type"]);
         var comicArchive = Assert.Single(document.Rows, row => row.Name == "alpha_ebooks_0054.cbz");
-        Assert.Equal(CatalogRecordKind.File, comicArchive.Kind);
+        Assert.Equal(CatalogItemKind.File, comicArchive.Kind);
         Assert.Equal(7L, comicArchive.Properties["skycd.wincatalog_item_type"]);
         AssertNames(document.Rows);
     }
@@ -163,7 +164,7 @@ public sealed class WinCatalog2026IntegrationTests
         Assert.Equal(0, fixture.Position);
     }
 
-    private static void AssertReportContents(IReadOnlyList<CatalogRecord> rows)
+    private static void AssertReportContents(IReadOnlyList<CatalogItem> rows)
     {
         AssertNames(rows);
         Assert.Contains(rows, row => row.Name == "hash#and&ampersand.txt");
@@ -172,7 +173,7 @@ public sealed class WinCatalog2026IntegrationTests
             value is string comment && comment.Contains('\0') && comment.Contains('\uFFFD'));
     }
 
-    private static void AssertNames(IReadOnlyList<CatalogRecord> rows)
+    private static void AssertNames(IReadOnlyList<CatalogItem> rows)
     {
         var names = rows.Select(row => row.Name).ToHashSet(StringComparer.Ordinal);
         Assert.All(InternationalNames, name => Assert.Contains(name, names));

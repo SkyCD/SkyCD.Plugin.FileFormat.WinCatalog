@@ -1,4 +1,5 @@
 using SkyCD.SDK.Properties;
+using SkyCD.SDK.Models;
 using SkyCD.SDK.Capabilities.Catalog;
 using System;
 using System.Collections.Generic;
@@ -47,8 +48,8 @@ public static class WinCatalogXmlHierarchyBuilder
 
     private static WinCatalogXmlReportDocument ComposeNested(WinCatalogXmlParseResult parseResult)
     {
-        var nodes = new List<CatalogRecord>();
-        var nodesById = new Dictionary<string, CatalogRecord>(StringComparer.Ordinal);
+        var nodes = new List<CatalogItem>();
+        var nodesById = new Dictionary<string, CatalogItem>(StringComparer.Ordinal);
         var nodeInfo = new Dictionary<int, ItemNodeInfo>();
         var synthesizedMediaIds = new HashSet<string>(StringComparer.Ordinal);
         var skippedReasons = new List<string>(parseResult.SkippedReasons);
@@ -102,7 +103,7 @@ public static class WinCatalogXmlHierarchyBuilder
                         if (!nodesById.ContainsKey(folderId))
                         {
                             var folderNode = CreateEntryNode(
-                                folderId, parentId, CatalogRecordKind.Folder, name, item, parseResult);
+                                folderId, parentId, CatalogItemKind.Folder, name, item, parseResult);
                             nodesById[folderId] = folderNode;
                             nodes.Add(folderNode);
                         }
@@ -122,7 +123,7 @@ public static class WinCatalogXmlHierarchyBuilder
                         if (!nodesById.ContainsKey(fileId))
                         {
                             var fileNode = CreateEntryNode(
-                                fileId, parentId, CatalogRecordKind.File, name, item, parseResult);
+                                fileId, parentId, CatalogItemKind.File, name, item, parseResult);
                             nodesById[fileId] = fileNode;
                             nodes.Add(fileNode);
                         }
@@ -165,8 +166,8 @@ public static class WinCatalogXmlHierarchyBuilder
         WinCatalogXmlItem item,
         ItemNodeInfo? parentInfo,
         HashSet<string> synthesizedMediaIds,
-        Dictionary<string, CatalogRecord> nodesById,
-        List<CatalogRecord> nodes,
+        Dictionary<string, CatalogItem> nodesById,
+        List<CatalogItem> nodes,
         WinCatalogXmlParseResult parseResult)
     {
         if (parentInfo is not null)
@@ -233,7 +234,7 @@ public static class WinCatalogXmlHierarchyBuilder
         return item.Kind == WinCatalogXmlElementKind.Folder ? $"Folder_{index + 1}" : $"Item_{index + 1}";
     }
 
-    private static CatalogRecord CreateMediaNode(
+    private static CatalogItem CreateMediaNode(
         string mediaId,
         string? parentId,
         string mediaName,
@@ -248,7 +249,7 @@ public static class WinCatalogXmlHierarchyBuilder
 
         if (item.Fields.TryGetValue(WinCatalogColumn.PhysicalLocation, out var location) && !string.IsNullOrWhiteSpace(location))
         {
-            properties[KnownPropertyKeys.ItemLocation] = new ItemLocation { Name = location };
+            properties[WinCatalogProperties.ItemLocation] = new Dictionary<string, object?> { ["name"] = location };
         }
 
         if (item.Fields.TryGetValue(WinCatalogColumn.Comments, out var comments) && !string.IsNullOrWhiteSpace(comments))
@@ -258,7 +259,7 @@ public static class WinCatalogXmlHierarchyBuilder
 
         AddSchemaVersionProperty(properties, parseResult);
 
-        return new CatalogRecord(mediaId, mediaName, CatalogRecordKind.Media)
+        return new CatalogItem(mediaId, mediaName, CatalogItemKind.Media)
         {
             ParentId = parentId,
             Size = WinCatalogHierarchyBuilder.ParseSize(item.Fields.GetValueOrDefault(WinCatalogColumn.Size)),
@@ -266,15 +267,15 @@ public static class WinCatalogXmlHierarchyBuilder
         };
     }
 
-    private static CatalogRecord CreateEntryNode(
+    private static CatalogItem CreateEntryNode(
         string nodeId,
         string? parentId,
-        CatalogRecordKind kind,
+        CatalogItemKind kind,
         string name,
         WinCatalogXmlItem item,
         WinCatalogXmlParseResult parseResult)
     {
-        return new CatalogRecord(nodeId, name, kind)
+        return new CatalogItem(nodeId, name, kind)
         {
             ParentId = parentId,
             Size = WinCatalogHierarchyBuilder.ParseSize(item.Fields.GetValueOrDefault(WinCatalogColumn.Size)),

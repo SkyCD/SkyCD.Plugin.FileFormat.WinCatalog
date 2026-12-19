@@ -1,4 +1,5 @@
 using SkyCD.SDK.Properties;
+using SkyCD.SDK.Models;
 using System;
 using System.IO;
 using System.Linq;
@@ -61,7 +62,7 @@ public sealed class WinCatalogCsvEncodingTests
         if (name == "wincatalog-ansi-1252.csv" || name == "wincatalog-real-export-2026-utf8.csv")
         {
             var folder = Assert.Single(document.Rows, row => Equals(row.Name, "Café Notes"));
-            Assert.Equal(CatalogRecordKind.Folder, folder.Kind);
+            Assert.Equal(CatalogItemKind.Folder, folder.Kind);
             var file = Assert.Single(document.Rows, row => Equals(row.Name, "crème brûlée.txt"));
             Assert.Equal(folder.Id, file.ParentId);
             var properties = file.Properties;

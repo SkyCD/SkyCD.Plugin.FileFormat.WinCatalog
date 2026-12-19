@@ -1,4 +1,6 @@
+using SkyCD.Testing;
 using System.Collections.Generic;
+using SkyCD.SDK.Models;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -36,7 +38,10 @@ internal static class WinCatalogReaderFixture
     internal static async Task<WinCatalogReadReport<TSummary>> ReadAsync<TSummary>(IFileReader reader, string path,
         CancellationToken cancellationToken = default)
     {
-        var (records, metadata) = reader.ReadAsync(path, cancellationToken);
+        using var catalog = new InMemoryCatalogRepository();
+        await reader.ReadAsync(path, catalog, cancellationToken);
+        var records = catalog.Items.GetAll(cancellationToken);
+        var metadata = catalog.Properties;
         var items = await records.ToArrayAsync(cancellationToken);
         var summary = Assert.Single(metadata);
         Assert.Equal(WinCatalogImportItems.SummarySection, summary.Key);
@@ -59,4 +64,4 @@ internal static class WinCatalogReaderFixture
     }
 }
 
-internal sealed record WinCatalogReadReport<TSummary>(IReadOnlyList<CatalogRecord> Rows, TSummary Summary);
+internal sealed record WinCatalogReadReport<TSummary>(IReadOnlyList<CatalogItem> Rows, TSummary Summary);
