@@ -35,7 +35,7 @@ public sealed class WinCatalog2026IntegrationTests
     public async Task ReadNativeCatalog_UsesAdjacencyAndMapsAllRealItems()
     {
         var path = FixturePath("WinCatalogNative", "skycd.w3cat");
-        var plugin = new WinCatalogNativePlugin(new TestTemporaryFileService());
+        var plugin = new WinCatalogNativePlugin();
         AssertRecognizesReadOnlyFormat(plugin, plugin, path);
         var document = await WinCatalogReaderFixture.ReadAsync<WinCatalogNativeImportSummary>(plugin, path);
 

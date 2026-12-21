@@ -14,18 +14,16 @@ namespace SkyCD.Plugin.FileFormat.WinCatalog.Tests;
 
 public sealed class WinCatalogNativeReaderTests
 {
-    private readonly WinCatalogNativePlugin plugin = new(new TestTemporaryFileService());
+    private readonly WinCatalogNativePlugin plugin = new();
 
     [Fact]
     public async Task ReadAsync_RemovesSnapshotWhenTheImportCompletes()
     {
-        var temporaryFiles = new TestTemporaryFileService();
-        var nativePlugin = new WinCatalogNativePlugin(temporaryFiles);
+        using var workspace = new SkyCD.TestSupport.TestWorkspace();
         using var stream = WinCatalogNativeFixture.CreateCatalog();
 
-        await WinCatalogReaderFixture.ReadAsync(nativePlugin, stream);
-        Assert.NotNull(temporaryFiles.LastDirectory);
-        Assert.False(Directory.Exists(temporaryFiles.LastDirectory));
+        await SkyCD.Plugin.FileFormat.WinCatalog.Native.Parsing.WinCatalogNativeReader.ReadAsync(stream, temporaryParentDirectory: workspace.Root);
+        Assert.Empty(Directory.EnumerateFileSystemEntries(workspace.Root));
     }
 
     [Fact]

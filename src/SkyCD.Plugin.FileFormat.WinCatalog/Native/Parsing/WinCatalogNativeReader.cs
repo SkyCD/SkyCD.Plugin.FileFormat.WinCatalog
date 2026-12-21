@@ -8,8 +8,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
 using SkyCD.Plugin.FileFormat.WinCatalog.Native.Exceptions;
-using SkyCD.SDK.FileSystem.Temporary;
 
+
+using FsDirectory = SkyCD.IO.FileSystem.Directory;
+using FsFile = SkyCD.IO.FileSystem.File;
 
 namespace SkyCD.Plugin.FileFormat.WinCatalog.Native.Parsing;
 
@@ -54,13 +56,14 @@ public static class WinCatalogNativeReader
 
     public static async Task<Snapshot> ReadAsync(
         Stream source,
-        ITemporaryFileService temporaryFiles,
         IProgress<int>? progress = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, string? temporaryParentDirectory = null)
     {
         ArgumentNullException.ThrowIfNull(source);
 
-        using var snapshot = await temporaryFiles.CopyFromAsync(source, "catalog.db", cancellationToken);
+        using var snapshotWorkspace = FsDirectory.CreateTempDirectory("skycd-wincatalog-", temporaryParentDirectory);
+        using var snapshot = await FsFile.CopyToTempFileAsync(source, snapshotWorkspace.GetFilePath("catalog.db"), cancellationToken);
+        snapshot.Stream.Dispose();
         progress?.Report(25);
         return await ReadSnapshotAsync(snapshot.Path, progress, cancellationToken);
     }
