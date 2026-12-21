@@ -1,5 +1,5 @@
-using SkyCD.SDK.Properties;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog.Properties;
+using SkyCD.SDK.Database.Catalog.Items;
 using SkyCD.Plugin.FileFormat.WinCatalog.Import;
 using System;
 using System.Collections.Generic;
@@ -7,7 +7,7 @@ using System.Globalization;
 using System.Linq;
 using SkyCD.Plugin.FileFormat.WinCatalog.Native.Models;
 using SkyCD.Plugin.FileFormat.WinCatalog.Native.Parsing;
-using SkyCD.SDK.Capabilities.Catalog;
+
 
 namespace SkyCD.Plugin.FileFormat.WinCatalog.Native.Import;
 
@@ -98,7 +98,7 @@ public static class WinCatalogNativeHierarchyBuilder
                 {
                     ParentId = parentId,
                     Size = record.Size,
-                    Properties = new SkyCD.SDK.Properties.PropertiesCollection(properties)
+                    Properties = new SkyCD.SDK.Database.Catalog.Properties.PropertiesCollection(properties)
                 };
                 imported++;
             }
@@ -152,7 +152,7 @@ public static class WinCatalogNativeHierarchyBuilder
                 {
                     ParentId = currentParentId,
                     Size = 0,
-                    Properties = new SkyCD.SDK.Properties.PropertiesCollection(properties)
+                    Properties = new SkyCD.SDK.Database.Catalog.Properties.PropertiesCollection(properties)
                 };
             }
 

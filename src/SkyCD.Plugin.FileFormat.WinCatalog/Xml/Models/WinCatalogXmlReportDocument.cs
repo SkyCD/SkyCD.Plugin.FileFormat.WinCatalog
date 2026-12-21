@@ -1,9 +1,9 @@
 using System.Collections;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog.Items;
 using System.Collections.Generic;
 using SkyCD.Plugin.FileFormat.WinCatalog.Csv;
 using SkyCD.Plugin.FileFormat.WinCatalog.Csv.Models;
-using SkyCD.SDK.Capabilities.Catalog;
+
 
 namespace SkyCD.Plugin.FileFormat.WinCatalog.Xml.Models;
 

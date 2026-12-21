@@ -1,5 +1,5 @@
-using SkyCD.SDK.Properties;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog.Properties;
+using SkyCD.SDK.Database.Catalog.Items;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -7,8 +7,8 @@ using System.Text;
 using System.Threading.Tasks;
 using SkyCD.Plugin.FileFormat.WinCatalog.Csv;
 using Xunit;
-using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Capabilities.FileFormats;
+
+
 using SkyCD.Plugin.FileFormat.WinCatalog.Csv.Import;
 using SkyCD.Plugin.FileFormat.WinCatalog.Csv.Models;
 using SkyCD.Plugin.FileFormat.WinCatalog.Models;

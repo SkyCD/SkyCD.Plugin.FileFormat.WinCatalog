@@ -1,17 +1,17 @@
-using SkyCD.SDK.Properties;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog.Properties;
+using SkyCD.SDK.Database.Catalog.Items;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.FileFormats;
+
 using SkyCD.Plugin.FileFormat.WinCatalog.Csv;
 using SkyCD.Plugin.FileFormat.WinCatalog.Import;
 using SkyCD.Plugin.FileFormat.WinCatalog.Csv.Exceptions;
 using Xunit;
-using SkyCD.SDK.Capabilities.Catalog;
+
 using SkyCD.Plugin.FileFormat.WinCatalog.Csv.Models;
 
 namespace SkyCD.Plugin.FileFormat.WinCatalog.Tests;

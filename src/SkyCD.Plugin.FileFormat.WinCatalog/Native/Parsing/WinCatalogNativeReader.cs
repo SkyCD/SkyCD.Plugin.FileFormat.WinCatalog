@@ -1,5 +1,5 @@
 using System;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog.Items;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -8,8 +8,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
 using SkyCD.Plugin.FileFormat.WinCatalog.Native.Exceptions;
-using SkyCD.SDK.Services;
-using SkyCD.SDK.Capabilities.Catalog;
+using SkyCD.SDK.FileSystem.Temporary;
+
 
 namespace SkyCD.Plugin.FileFormat.WinCatalog.Native.Parsing;
 
@@ -54,7 +54,7 @@ public static class WinCatalogNativeReader
 
     public static async Task<Snapshot> ReadAsync(
         Stream source,
-        IPluginTemporaryFileService temporaryFiles,
+        ITemporaryFileService temporaryFiles,
         IProgress<int>? progress = null,
         CancellationToken cancellationToken = default)
     {

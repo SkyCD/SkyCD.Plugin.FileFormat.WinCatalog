@@ -1,5 +1,5 @@
 using System;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog.Items;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -7,8 +7,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
 using SkyCD.Plugin.FileFormat.WinCatalog.Native.Exceptions;
-using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Properties;
+
+using SkyCD.SDK.Database.Catalog.Properties;
 
 namespace SkyCD.Plugin.FileFormat.WinCatalog.Native.Parsing;
 
@@ -74,7 +74,7 @@ internal static class WinCatalogW3SchemaReader
             {
                 ParentId = reader.IsDBNull(1) ? null : RecordId(reader.GetInt64(1)),
                 Size = reader.IsDBNull(6) ? 0 : reader.GetInt64(6),
-                Properties = new SkyCD.SDK.Properties.PropertiesCollection(properties)
+                Properties = new SkyCD.SDK.Database.Catalog.Properties.PropertiesCollection(properties)
             });
         }
 

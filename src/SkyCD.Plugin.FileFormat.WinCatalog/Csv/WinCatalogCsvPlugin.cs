@@ -1,12 +1,15 @@
 using System.Threading.Tasks;
 using CsvHelper;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog;
+using SkyCD.SDK.Database.Catalog.Items;
 using SkyCD.Plugin.FileFormat.WinCatalog.Csv.Exceptions;
 using SkyCD.Plugin.FileFormat.WinCatalog.Csv.Import;
 using SkyCD.Plugin.FileFormat.WinCatalog.Import;
 using SkyCD.Plugin.FileFormat.WinCatalog.Models;
-using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Capabilities.FileFormats;
+
+using SkyCD.SDK.FileFormats;
+using SkyCD.SDK.FileFormats.Detection;
+using SkyCD.SDK.FileFormats.Reading;
 using SkyCD.Text.Encodings;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -22,7 +25,7 @@ namespace SkyCD.Plugin.FileFormat.WinCatalog.Csv;
 /// <summary>
 /// File format capability plugin for importing WinCatalog CSV reports.
 /// </summary>
-public sealed class WinCatalogCsvPlugin : IFileReader, IContentAwareFileFormatCapability
+public sealed class WinCatalogCsvPlugin : IFileReaderCapability, IContentAwareFileFormatCapability
 {
     private static readonly string[] GenericCsvHeaders = ["NodeId", "ParentId", "Kind", "Name", "SizeBytes"];
 

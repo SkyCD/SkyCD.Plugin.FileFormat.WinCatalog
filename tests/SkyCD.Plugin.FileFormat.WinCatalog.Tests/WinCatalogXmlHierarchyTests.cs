@@ -1,5 +1,5 @@
-using SkyCD.SDK.Properties;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog.Properties;
+using SkyCD.SDK.Database.Catalog.Items;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -8,11 +8,12 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Xml;
-using SkyCD.SDK.Capabilities.FileFormats;
+using SkyCD.SDK.FileFormats.Reading;
+using SkyCD.SDK.FileFormats.Writing;
 using SkyCD.Plugin.FileFormat.WinCatalog.Xml;
 using SkyCD.Plugin.FileFormat.WinCatalog.Import;
 using Xunit;
-using SkyCD.SDK.Capabilities.Catalog;
+
 using SkyCD.Plugin.FileFormat.WinCatalog.Xml.Models;
 
 namespace SkyCD.Plugin.FileFormat.WinCatalog.Tests;
@@ -262,8 +263,8 @@ public sealed class WinCatalogXmlHierarchyTests
     [Fact]
     public void PluginIsReadOnly()
     {
-        Assert.IsAssignableFrom<IFileReader>(plugin);
-        Assert.False((object)plugin is IFileWriter);
+        Assert.IsAssignableFrom<IFileReaderCapability>(plugin);
+        Assert.False((object)plugin is IFileWriterCapability);
     }
 
     [Fact]

@@ -3,7 +3,8 @@ using System.IO;
 using System.Threading.Tasks;
 using SkyCD.Plugin.FileFormat.WinCatalog.Native;
 using Xunit;
-using SkyCD.SDK.Capabilities.FileFormats;
+using SkyCD.SDK.FileFormats.Reading;
+using SkyCD.SDK.FileFormats.Writing;
 
 namespace SkyCD.Plugin.FileFormat.WinCatalog.Tests;
 
@@ -72,7 +73,7 @@ public sealed class WinCatalogNativeDetectionTests
     [Fact]
     public void PluginIsReadOnly()
     {
-        Assert.IsAssignableFrom<IFileReader>(plugin);
-        Assert.False((object)plugin is IFileWriter);
+        Assert.IsAssignableFrom<IFileReaderCapability>(plugin);
+        Assert.False((object)plugin is IFileWriterCapability);
     }
 }

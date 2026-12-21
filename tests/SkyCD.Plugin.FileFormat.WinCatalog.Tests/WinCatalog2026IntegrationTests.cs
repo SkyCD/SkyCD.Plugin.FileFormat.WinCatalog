@@ -1,5 +1,5 @@
 using System;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog.Items;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -11,9 +11,10 @@ using SkyCD.Plugin.FileFormat.WinCatalog.Native;
 using SkyCD.Plugin.FileFormat.WinCatalog.Native.Models;
 using SkyCD.Plugin.FileFormat.WinCatalog.Xml;
 using SkyCD.Plugin.FileFormat.WinCatalog.Xml.Models;
-using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Capabilities.FileFormats;
-using SkyCD.SDK.Properties;
+
+using SkyCD.SDK.FileFormats.Detection;
+using SkyCD.SDK.FileFormats.Reading;
+using SkyCD.SDK.Database.Catalog.Properties;
 using Xunit;
 
 namespace SkyCD.Plugin.FileFormat.WinCatalog.Tests;
@@ -154,7 +155,7 @@ public sealed class WinCatalog2026IntegrationTests
         }
     }
 
-    private static void AssertRecognizesReadOnlyFormat(IFileReader reader, IContentAwareFileFormatCapability detector,
+    private static void AssertRecognizesReadOnlyFormat(IFileReaderCapability reader, IContentAwareFileFormatCapability detector,
         string path)
     {
         using var fixture = File.OpenRead(path);
