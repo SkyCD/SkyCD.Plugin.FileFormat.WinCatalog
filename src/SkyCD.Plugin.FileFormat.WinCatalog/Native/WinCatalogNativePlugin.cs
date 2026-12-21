@@ -9,7 +9,6 @@ using SkyCD.Plugin.FileFormat.WinCatalog.Native.Parsing;
 using SkyCD.SDK.FileFormats;
 using SkyCD.SDK.FileFormats.Detection;
 using SkyCD.SDK.FileFormats.Reading;
-using SkyCD.SDK.FileSystem.Temporary;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
@@ -25,7 +24,7 @@ namespace SkyCD.Plugin.FileFormat.WinCatalog.Native;
 /// <c>.wcl</c>) are recognized by extension only to produce an actionable
 /// diagnostic; they are never parsed as <c>.w3cat</c>.
 /// </summary>
-public sealed class WinCatalogNativePlugin(ITemporaryFileService temporaryFiles) : IFileReaderCapability, IContentAwareFileFormatCapability
+public sealed class WinCatalogNativePlugin : IFileReaderCapability, IContentAwareFileFormatCapability
 {
     public FileFormatDescriptor SupportedFormat =>
         new(
@@ -82,7 +81,7 @@ public sealed class WinCatalogNativePlugin(ITemporaryFileService temporaryFiles)
             throw new WinCatalogNativeSignatureMismatchException();
         }
 
-        var snapshot = await WinCatalogNativeReader.ReadAsync(source, temporaryFiles, null, cancellationToken);
+        var snapshot = await WinCatalogNativeReader.ReadAsync(source, null, cancellationToken);
 
 
         var document = WinCatalogNativeHierarchyBuilder.Build(snapshot, Path.GetFileNameWithoutExtension(sourcePath));
