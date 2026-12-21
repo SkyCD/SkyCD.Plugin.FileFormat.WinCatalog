@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog.Items;
 using System.Text.Json;
 using System.Threading;
-using SkyCD.SDK.Capabilities.Catalog;
+
 
 namespace SkyCD.Plugin.FileFormat.WinCatalog.Import;
 

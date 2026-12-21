@@ -1,6 +1,6 @@
 using SkyCD.Testing;
 using System.Collections.Generic;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog.Items;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -13,8 +13,8 @@ using SkyCD.Plugin.FileFormat.WinCatalog.Native;
 using SkyCD.Plugin.FileFormat.WinCatalog.Native.Models;
 using SkyCD.Plugin.FileFormat.WinCatalog.Xml;
 using SkyCD.Plugin.FileFormat.WinCatalog.Xml.Models;
-using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Capabilities.FileFormats;
+
+using SkyCD.SDK.FileFormats.Reading;
 using SkyCD.TestSupport;
 using Xunit;
 
@@ -35,7 +35,7 @@ internal static class WinCatalogReaderFixture
         CancellationToken cancellationToken = default) =>
         ReadAsync<WinCatalogNativeImportSummary>(reader, stream, fileName, cancellationToken);
 
-    internal static async Task<WinCatalogReadReport<TSummary>> ReadAsync<TSummary>(IFileReader reader, string path,
+    internal static async Task<WinCatalogReadReport<TSummary>> ReadAsync<TSummary>(IFileReaderCapability reader, string path,
         CancellationToken cancellationToken = default)
     {
         using var catalog = new InMemoryCatalogRepository();
@@ -50,7 +50,7 @@ internal static class WinCatalogReaderFixture
         return new WinCatalogReadReport<TSummary>(items, report);
     }
 
-    private static async Task<WinCatalogReadReport<TSummary>> ReadAsync<TSummary>(IFileReader reader,
+    private static async Task<WinCatalogReadReport<TSummary>> ReadAsync<TSummary>(IFileReaderCapability reader,
         Stream stream, string fileName, CancellationToken cancellationToken = default)
     {
         using var workspace = new TestWorkspace();

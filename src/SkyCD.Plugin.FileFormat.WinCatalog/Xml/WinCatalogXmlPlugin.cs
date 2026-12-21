@@ -1,11 +1,14 @@
 using System.Threading.Tasks;
 using SkyCD.Plugin.FileFormat.WinCatalog.Import;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog;
+using SkyCD.SDK.Database.Catalog.Items;
 using SkyCD.Plugin.FileFormat.WinCatalog.Xml.Exceptions;
 using SkyCD.Plugin.FileFormat.WinCatalog.Xml.Import;
 using SkyCD.Plugin.FileFormat.WinCatalog.Xml.Parsing;
-using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Capabilities.FileFormats;
+
+using SkyCD.SDK.FileFormats;
+using SkyCD.SDK.FileFormats.Detection;
+using SkyCD.SDK.FileFormats.Reading;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
@@ -18,7 +21,7 @@ namespace SkyCD.Plugin.FileFormat.WinCatalog.Xml;
 /// <summary>
 /// File format capability plugin for importing WinCatalog XML reports (read-only).
 /// </summary>
-public sealed class WinCatalogXmlPlugin : IFileReader, IContentAwareFileFormatCapability
+public sealed class WinCatalogXmlPlugin : IFileReaderCapability, IContentAwareFileFormatCapability
 {
     public FileFormatDescriptor SupportedFormat =>
         new(

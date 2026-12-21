@@ -1,7 +1,7 @@
 using SkyCD.Text.Formatting;
-using SkyCD.SDK.Models;
-using SkyCD.SDK.Properties;
-using SkyCD.SDK.Capabilities.Catalog;
+using SkyCD.SDK.Database.Catalog.Items;
+using SkyCD.SDK.Database.Catalog.Properties;
+
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -318,7 +318,7 @@ public static class WinCatalogHierarchyBuilder
         {
             ParentId = parentId,
             Size = size,
-            Properties = new SkyCD.SDK.Properties.PropertiesCollection(properties)
+            Properties = new SkyCD.SDK.Database.Catalog.Properties.PropertiesCollection(properties)
         };
 
     public static long ParseSize(string? raw)

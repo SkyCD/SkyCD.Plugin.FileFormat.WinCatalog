@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using SkyCD.Plugin.FileFormat.WinCatalog.Models;
-using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Properties;
+
+using SkyCD.SDK.Database.Catalog.Properties;
 
 namespace SkyCD.Plugin.FileFormat.WinCatalog.Import;
 

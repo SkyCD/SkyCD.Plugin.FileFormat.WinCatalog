@@ -1,6 +1,6 @@
-using SkyCD.SDK.Properties;
-using SkyCD.SDK.Models;
-using SkyCD.SDK.Capabilities.Catalog;
+using SkyCD.SDK.Database.Catalog.Properties;
+using SkyCD.SDK.Database.Catalog.Items;
+
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -263,7 +263,7 @@ public static class WinCatalogXmlHierarchyBuilder
         {
             ParentId = parentId,
             Size = WinCatalogHierarchyBuilder.ParseSize(item.Fields.GetValueOrDefault(WinCatalogColumn.Size)),
-            Properties = new SkyCD.SDK.Properties.PropertiesCollection(properties)
+            Properties = new SkyCD.SDK.Database.Catalog.Properties.PropertiesCollection(properties)
         };
     }
 
@@ -279,7 +279,7 @@ public static class WinCatalogXmlHierarchyBuilder
         {
             ParentId = parentId,
             Size = WinCatalogHierarchyBuilder.ParseSize(item.Fields.GetValueOrDefault(WinCatalogColumn.Size)),
-            Properties = new SkyCD.SDK.Properties.PropertiesCollection(BuildProperties(item, parseResult))
+            Properties = new SkyCD.SDK.Database.Catalog.Properties.PropertiesCollection(BuildProperties(item, parseResult))
         };
     }
 
